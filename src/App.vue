@@ -86,7 +86,7 @@ function handleAddDynamicTab() {
     <MainContainer>
       <!-- Top Application Header -->
       <template #header>
-        <AppHeader title="LOGISTICS & PROCUREMENT DATA WORKSPACE" subtitle="Modular Multi-Table & Resizable Workspace">
+        <AppHeader title="LOGISTICSS DATA WORKSPACE" subtitle="Modular Multi-Table & Resizable Workspace">
           <template #actions>
             <v-chip color="primary" variant="tonal" size="small" prepend-icon="mdi-link-variant">
               Active Shipment: {{ store.selectedShipment?.['ShipmentNo'] ?? 'None' }}

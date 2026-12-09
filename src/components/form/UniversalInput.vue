@@ -199,7 +199,7 @@ function updateValue(value) {
 .italic-hint :deep(.v-messages__message) {
   font-style: italic;
   font-size: 11px;
-  color: #78909c;
+  color: #e303d0;
 }
 
 </style>
