@@ -1,10 +1,11 @@
-// src\stores\appStore.js
+﻿// File Name : ./stores/appStore.js
+
 
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
 // DATA SOURCE
-import { shipments_data } from '../dataSource/data_shipment.js'
+import { shipments_data } from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
 
 export const useAppStore = defineStore('appStore', () => {
 

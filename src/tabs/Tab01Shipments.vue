@@ -1,11 +1,10 @@
-<!-- src/tabs/Tab01Shipments.vue -->
+﻿<!-- File Name : ./tabs/Tab01Shipments.vue -->
+
 <script setup>
 import { ref, watch } from 'vue'
-import { useAppStore } from '../stores/appStore'
-import { useResizable } from '../composables/useResizable'
+import { useAppStore } from '../stores/appStore.js'
+import { useResizable } from '../composables/useResizable.js'
 import TabHeader from '../components/layout/TabHeader.vue'
-import ResizableSplitter from '../components/layout/ResizableSplitter.vue'
-import TablePanel from '../components/table/TablePanel.vue'
 import FormContainer from '../components/form/FormContainer.vue'
 
 const shipmentLayout = [

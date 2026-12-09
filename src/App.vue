@@ -1,13 +1,15 @@
-<!-- src/App.vue -->
+﻿<!-- File Name : ./App.vue -->
+
+
 <script setup>
-import { useAppStore } from './stores/appStore'
-import { useTabManager } from './composables/useTabManager'
+import { useAppStore } from './stores/appStore.js'
+import { useTabManager } from './composables/useTabManager.js'
 import MainContainer from './components/layout/MainContainer.vue'
 import AppHeader from './components/layout/AppHeader.vue'
 import TabNavigation from './components/layout/TabNavigation.vue'
 import ResizableSplitter from './components/layout/ResizableSplitter.vue'
-import { useResizable } from './composables/useResizable'
-import Table_Shipment from './components/table/templates/Table_Shipment.vue'
+import { useResizable } from './composables/useResizable.js'
+import Table_Shipment from './components/table/table_templates/Table_Shipment/Table_Shipment.vue'
 import Tab01Shipments from './tabs/Tab01Shipments.vue'
 import Tab01X from './tabs/Tab01X.vue'
 

@@ -1,5 +1,6 @@
+﻿<!-- File Name : ./components/table/table_maker/DataTable.vue -->
 
-<!-- File: components/table/DataTable.vue -->
+
 
 <script setup>
 import { computed } from 'vue'

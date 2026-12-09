@@ -1,6 +1,7 @@
-//src\dataSource\data_shipment.js
+﻿// File Name : ./components/table/table_templates/Table_Shipment/data_shipment.js
 
-import { createDataSource } from './dataFactory.js'
+
+import { createDataSource } from '../../../../dataSource/dataFactory.js'
 
 
 const shipments = createDataSource({

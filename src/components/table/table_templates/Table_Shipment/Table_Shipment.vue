@@ -1,12 +1,14 @@
+﻿<!-- File Name : ./components/table/table_templates/Table_Shipment/Table_Shipment.vue -->
 
-<!-- File:  components\table\templates\Table_Shipment.vue -->
+
 
 <script setup>
 import { onMounted, ref } from 'vue'
 
-import GenericTable from '../GenericTable.vue'
-import { useAppStore } from '../../../stores/appStore.js'
-import StatusCell from '../StatusCell.vue'
+import GenericTable from '../../table_maker/GenericTable.vue'
+import StatusCell from '../../table_maker/StatusCell.vue'
+import { useAppStore } from '../../../../stores/appStore.js'
+
 
 import {
   shipments_loading,
@@ -14,7 +16,7 @@ import {
   shipments_fetchData,
   shipments_tableConfig,
   shipments_scheme
-} from '../../../dataSource/data_shipment.js'
+} from './Data_Shipment.js'
 
 
  

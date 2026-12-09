@@ -1,4 +1,4 @@
-<!-- src\components\table\GenericTable.vue -->
+﻿<!-- File Name : ./components/table/table_maker/GenericTable.vue -->
 
 
 <script setup>
@@ -6,9 +6,9 @@ import { computed, useSlots, ref, watch } from 'vue'
 
 import TablePanel from './TablePanel.vue'
 import DataTable from './DataTable.vue'
-import { useTableNotification } from '../../composables/useTableNotification'
-import { useAppStore } from '../../stores/appStore.js'
-import { useTableNavigation } from '../../composables/useTableNavigation'
+import { useTableNotification } from '../table_composables/useTableNotification.js'
+import { useAppStore } from '../../../stores/appStore.js'
+import { useTableNavigation } from '../table_composables/useTableNavigation.js'
 
 
 // =====================================================

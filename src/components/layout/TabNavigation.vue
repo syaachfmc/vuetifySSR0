@@ -1,4 +1,6 @@
-<!-- src/components/layout/TabNavigation.vue -->
+﻿<!-- File Name : ./components/layout/TabNavigation.vue -->
+
+
 <script setup>
 defineProps({
   tabs: { type: Array, required: true },

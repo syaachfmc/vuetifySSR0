@@ -1,4 +1,6 @@
-<!-- src/components/layout/AppHeader.vue -->
+﻿<!-- File Name : ./components/layout/AppHeader.vue -->
+
+
 <script setup>
 defineProps({
   title: { type: String, required: true },

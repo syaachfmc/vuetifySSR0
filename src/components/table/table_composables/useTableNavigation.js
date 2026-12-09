@@ -1,5 +1,6 @@
+﻿// File Name : ./components/table/table_composables/useTableNavigation.js
 
-// File: src/composables/useTableNavigation.js
+
 
 import { nextTick } from 'vue'
 

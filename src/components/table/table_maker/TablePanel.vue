@@ -1,8 +1,10 @@
-<!-- File: src/components/table/TablePanel.vue -->
+﻿<!-- File Name : ./components/table/table_maker/TablePanel.vue -->
+
 
 <script setup>
 import TableTitle from './TableTitle.vue'
 import TableToolbar from './TableToolbar.vue'
+
 
 defineProps({
   title: {

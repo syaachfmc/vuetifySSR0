@@ -1,4 +1,5 @@
-// src/main.js
+﻿// File Name : ./main.js
+
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
@@ -10,6 +11,7 @@ import * as directives from 'vuetify/directives'
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
 
+import './style.css'
 import App from './App.vue'
 
 const vuetify = createVuetify({

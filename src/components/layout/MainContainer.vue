@@ -1,4 +1,6 @@
-<!-- src/components/layout/MainContainer.vue -->
+﻿<!-- File Name : ./components/layout/MainContainer.vue -->
+
+
 <template>
     <div class="main-shell">
       <slot name="header" />

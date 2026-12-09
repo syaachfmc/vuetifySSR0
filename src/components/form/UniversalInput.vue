@@ -1,5 +1,4 @@
-
-<!-- src/components/form/UniversalInput.vue -->
+﻿<!-- File Name : ./components/form/UniversalInput.vue -->
 
 <script setup>
 import { computed } from 'vue'
@@ -57,11 +56,9 @@ const inputClass = computed(() => ({
 function updateValue(value) {
   emit('update:modelValue', value)
 }
-
 </script>
 
 <template>
-
   <!-- TEXT / STRING / NUMBER -->
   <v-text-field
     v-if="['text', 'string', 'number'].includes(inputType)"
@@ -156,7 +153,6 @@ function updateValue(value) {
     color="primary"
     density="compact"
     hide-details
-    clearable 
     @update:model-value="updateValue"
   />
 
@@ -170,7 +166,6 @@ function updateValue(value) {
     color="primary"
     density="compact"
     hide-details
-    clearable 
     @update:model-value="updateValue"
   />
 
@@ -188,26 +183,4 @@ function updateValue(value) {
     clearable 
     @update:model-value="updateValue"
   />
-
 </template>
-
-<style scoped>
-
-.input-bold {
-  font-weight: 700;
-}
-
-.input-bold :deep(input),
-.input-bold :deep(textarea),
-.input-bold :deep(.v-field__input),
-.input-bold :deep(.v-select__selection-text) {
-  font-weight: 700;
-}
-
-.italic-hint :deep(.v-messages__message) {
-  font-style: italic;
-  font-size: 11px;
-  color: #032134;
-}
-
-</style>

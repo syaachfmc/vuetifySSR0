@@ -1,10 +1,10 @@
-<!-- src\tabs\Tab01X.vue -->
+﻿<!-- File Name : ./tabs/Tab01X.vue -->
 
 <script setup>
 import { computed, watch, ref } from 'vue'
-import { useAppStore } from '../stores/appStore'
+import { useAppStore } from '../stores/appStore.js'
 import FormContainer from '../components/form/FormContainer.vue'
-import { shipments_scheme } from '../dataSource/data_shipment.js'
+import { shipments_scheme } from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
 
 
 // =====================================================

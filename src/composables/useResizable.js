@@ -1,4 +1,6 @@
-// src/composables/useResizable.js
+﻿// File Name : ./composables/useResizable.js
+
+
 import { ref, computed } from 'vue'
 
 export function useResizable({

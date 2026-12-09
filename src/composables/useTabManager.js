@@ -1,4 +1,6 @@
-// src/composables/useTabManager.js
+﻿// File Name : ./composables/useTabManager.js
+
+
 import { ref, computed, markRaw } from 'vue'
 
 export function useTabManager(initialTabs = []) {
