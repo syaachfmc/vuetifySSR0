@@ -28,7 +28,7 @@ const props = defineProps({
 
   layout: {
     type: Array,
-    required: true
+    required: false
   },
 
   disabled: {
@@ -45,7 +45,7 @@ const props = defineProps({
 const emit = defineEmits([
   'update:modelValue',
   'save',
-  'reset'
+  'revert'
 ])
 
 // =====================================================
@@ -184,9 +184,9 @@ function updateField(fieldID, value) {
           color="secondary"
           class="text-none"
           :disabled="disabled"
-          @click="emit('reset')"
+          @click="emit('revert')"
         >
-          Reset
+        Revert
         </v-btn>
 
         <v-btn

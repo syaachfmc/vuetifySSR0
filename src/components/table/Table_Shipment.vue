@@ -1,12 +1,12 @@
 
-<!-- File: src/components/table/Table_Shipment.vue -->
+<!-- File:  components\table\Table_Shipment.vue -->
 
 <script setup>
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref } from 'vue'
 
-import GenericTable from './GenericTable.vue'
+import GenericTable from '../table/GenericTable.vue'
 import { useAppStore } from '../../stores/appStore.js'
-import StatusCell from './cells/StatusCell.vue'
+import StatusCell from './StatusCell.vue'
 
 import {
   shipments_loading,
@@ -17,19 +17,7 @@ import {
 } from '../../dataSource/data_shipment.js'
 
 
-// =====================================================
-// TABLE HEADERS
-// =====================================================
-
-const tableHeaders = computed(() =>
-  shipments_scheme
-    .filter(field => !field.tableHidden)
-    .map(field => ({
-      title: field.fieldTitle,
-      key: field.fieldID
-    }))
-)
-
+ 
 
 // =====================================================
 // STORE
@@ -174,7 +162,7 @@ async function handleRefreshShipment() {
       v-model:search="searchText"
 
       :items="store.shipments"
-      :headers="tableHeaders"
+      :scheme="shipments_scheme"
 
       :loading="shipments_loading"
       :loading-text="shipments_tableConfig.loadingText"

@@ -30,10 +30,9 @@ const tab_shipmentLayout = [
 ['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
 ['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
 ['', 'PONo', '', 'POAddendum'],
-['', '', '', ''],
-['', '', 'ShipmentArrangedBy', '']
+['', '', 'ShipmentArrangedBy', ''],
+['', 'PONo', '', '']
 ]
-
 
 // =====================================================
 // SELECTED SHIPMENT
@@ -64,9 +63,15 @@ function handleResetForm() {
 
 <template>
   <div class="tab-shipment">
-    <FormContainer v-if="selectedShipment" v-model="formData" :title="`Edit Shipment: ${formData.id || '-'}`"
-      :fields="shipments_scheme" :layout="tab_shipmentLayout" :disabled="false" @save="handleSaveForm"
-      @reset="handleResetForm" />
+    <FormContainer 
+    v-if="selectedShipment" 
+    v-model="formData" 
+    :title="`Edit Shipment: ${formData.id || '-'}`"
+    :fields="shipments_scheme" 
+    :layout="tab_shipmentLayout" 
+    :disabled="false" 
+    @save="handleSaveForm"
+    @revert="handleResetForm" />
 
     <div v-else class="empty-state">
       <span>

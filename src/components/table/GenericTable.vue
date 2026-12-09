@@ -78,6 +78,13 @@ const props = defineProps({
     default: () => []
   },
 
+
+  //Scheme
+  scheme: {
+    type: Array,
+    default: () => []
+  },
+
   // Search
   search: {
     type: String,
@@ -219,32 +226,32 @@ const forwardedSlotNames = computed(() => {
 
 function handleRowClick(...args) {
 
-// Vuetify row-click:
-// (event, { item, internalItem, value })
+  // Vuetify row-click:
+  // (event, { item, internalItem, value })
 
-const rowEvent = args[1]
+  const rowEvent = args[1]
 
-const row =
-  rowEvent?.item?.raw ??
-  rowEvent?.item ??
-  rowEvent?.raw ??
-  null
+  const row =
+    rowEvent?.item?.raw ??
+    rowEvent?.item ??
+    rowEvent?.raw ??
+    null
 
-if (!row) return
+  if (!row) return
 
-// Update global selection
-const selectedId = row[props.itemValue]
+  // Update global selection
+  const selectedId = row[props.itemValue]
 
-if (
-  selectedId !== null &&
-  selectedId !== undefined &&
-  selectedId !== ''
-) {
-  store.selectedShipmentId = selectedId
-}
+  if (
+    selectedId !== null &&
+    selectedId !== undefined &&
+    selectedId !== ''
+  ) {
+    store.selectedShipmentId = selectedId
+  }
 
-// Forward original event
-emit('row-click', ...args)
+  // Forward original event
+  emit('row-click', ...args)
 }
 
 function handleVisibleCount(count) {
@@ -257,34 +264,27 @@ function handleVisibleCount(count) {
   <!-- TABLE PANEL -->
   <!-- ================================================= -->
 
-  <TablePanel
-    v-model:search="searchModel"
-    :title="title"
-    :subtitle="subtitle"
-    :record-count="recordCount"
-    :disable-delete="disableDelete"
-    @add="emit('add')"
-    @delete="emit('delete')"
-    @refresh="emit('refresh')"
-  >
+  <TablePanel v-model:search="searchModel" :title="title" :subtitle="subtitle" :record-count="recordCount"
+    :disable-delete="disableDelete" @add="emit('add')" @delete="emit('delete')" @refresh="emit('refresh')">
 
     <!-- =============================================== -->
     <!-- DATA TABLE -->
     <!-- =============================================== -->
 
-    <DataTable
-      ref="dataTableRef"
-      v-bind="$attrs"
-      :items="items"
-      :search="search"
-      :loading="loading"
-      :loading-text="loadingText"
-      :item-value="itemValue"
-      :selected-id="selectedId"
-      :density="density"
-      @row-click="handleRowClick"
-      @update:visible-count="handleVisibleCount"
-    >
+    <DataTable 
+        ref="dataTableRef" 
+        v-bind="$attrs" 
+        :items="items" 
+        :scheme="scheme"
+        :search="search" 
+        :loading="loading"
+        :loading-text="loadingText" 
+        :item-value="itemValue" 
+        :selected-id="selectedId" 
+        :density="density"
+        @row-click="handleRowClick" 
+        @update:visible-count="handleVisibleCount">
+
 
       <!-- ============================================= -->
       <!-- LOADING STATE -->
@@ -304,10 +304,7 @@ function handleVisibleCount(count) {
         <slot name="no-data">
           <div class="text-center pa-6">
 
-            <v-icon
-              size="32"
-              color="grey"
-            >
+            <v-icon size="32" color="grey">
               mdi-database-outline
             </v-icon>
 
@@ -315,16 +312,8 @@ function handleVisibleCount(count) {
               {{ errorMessage }}
             </div>
 
-            <v-btn
-              v-if="error"
-              size="small"
-              color="primary"
-              variant="text"
-              class="mt-2"
-              :loading="loading"
-              :disabled="loading"
-              @click="emit('retry')"
-            >
+            <v-btn v-if="error" size="small" color="primary" variant="text" class="mt-2" :loading="loading"
+              :disabled="loading" @click="emit('retry')">
               {{ retryText }}
             </v-btn>
 
@@ -336,43 +325,28 @@ function handleVisibleCount(count) {
       <!-- FORWARD CUSTOM SLOTS -->
       <!-- ============================================= -->
 
-      <template
-        v-for="slotName in forwardedSlotNames"
-        :key="slotName"
-        #[slotName]="slotProps"
-      >
-        <slot
-          :name="slotName"
-          v-bind="slotProps || {}"
-        />
+      <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">
+        <slot :name="slotName" v-bind="slotProps || {}" />
       </template>
 
     </DataTable>
 
   </TablePanel>
 
- 
 
-      <!-- ============================================= -->
-    <!-- NOTIFICATION -->
-    <!-- ============================================= -->
 
-    <v-snackbar
-      v-model="snackbar"
-      :color="snackbarColor"
-      location="bottom right"
-      :timeout="4000"
-    >
-      {{ snackbarMessage }}
+  <!-- ============================================= -->
+  <!-- NOTIFICATION -->
+  <!-- ============================================= -->
 
-      <template #actions>
-        <v-btn
-          variant="text"
-          @click="closeNotification"
-        >
-          Tutup
-        </v-btn>
-      </template>
-    </v-snackbar>
+  <v-snackbar v-model="snackbar" :color="snackbarColor" location="bottom right" :timeout="4000">
+    {{ snackbarMessage }}
+
+    <template #actions>
+      <v-btn variant="text" @click="closeNotification">
+        Tutup
+      </v-btn>
+    </template>
+  </v-snackbar>
 
 </template>

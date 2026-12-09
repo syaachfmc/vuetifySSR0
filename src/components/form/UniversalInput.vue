@@ -76,6 +76,7 @@ function updateValue(value) {
     density="compact"
     variant="underlined"
     hide-details="auto"
+    clearable 
     @update:model-value="updateValue"
   />
 
@@ -88,10 +89,11 @@ function updateValue(value) {
     :disabled="inputDisabled"
     :class="[inputClass, 'italic-hint']"
     :hint="field.fieldDescription"
-    persistent-hint
+    :persistent-hint="false" 
     density="compact"
-    variant="outlined"
+    variant="underlined"
     hide-details="auto"
+    clearable 
     @update:model-value="updateValue"
   />
 
@@ -107,6 +109,7 @@ function updateValue(value) {
     density="compact"
     variant="outlined"
     hide-details="auto"
+    clearable 
     @update:model-value="updateValue"
   />
 
@@ -122,6 +125,7 @@ function updateValue(value) {
     density="compact"
     variant="outlined"
     hide-details="auto"
+    clearable 
     @update:model-value="updateValue"
   />
 
@@ -138,6 +142,7 @@ function updateValue(value) {
     density="compact"
     variant="outlined"
     hide-details="auto"
+    clearable 
     @update:model-value="updateValue"
   />
 
@@ -151,6 +156,7 @@ function updateValue(value) {
     color="primary"
     density="compact"
     hide-details
+    clearable 
     @update:model-value="updateValue"
   />
 
@@ -164,6 +170,7 @@ function updateValue(value) {
     color="primary"
     density="compact"
     hide-details
+    clearable 
     @update:model-value="updateValue"
   />
 
@@ -178,6 +185,7 @@ function updateValue(value) {
     density="compact"
     variant="outlined"
     hide-details="auto"
+    clearable 
     @update:model-value="updateValue"
   />
 
@@ -199,7 +207,7 @@ function updateValue(value) {
 .italic-hint :deep(.v-messages__message) {
   font-style: italic;
   font-size: 11px;
-  color: #e303d0;
+  color: #032134;
 }
 
 </style>

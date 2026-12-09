@@ -10,8 +10,7 @@ import { useResizable } from './composables/useResizable'
 import Table_Shipment from './components/table/Table_Shipment.vue'
 import Tab01Shipments from './tabs/Tab01Shipments.vue'
 import Tab01X from './tabs/Tab01X.vue'
-import Tab02RsrTracking from './tabs/Tab02RsrTracking.vue'
-import Tab03VendorMaster from './tabs/Tab03VendorMaster.vue'
+
 
 
 
@@ -51,20 +50,7 @@ const {
     component: Tab01X,
     closable: false
   },  
-  {
-    id: 'tab-rsr',
-    title: '02. RSR & Customs',
-    icon: 'mdi-file-document-check-outline',
-    component: Tab02RsrTracking,
-    closable: false
-  },
-  {
-    id: 'tab-vendors',
-    title: '03. Vendor Master',
-    icon: 'mdi-domain',
-    component: Tab03VendorMaster,
-    closable: true
-  },
+
 
  
 ])
