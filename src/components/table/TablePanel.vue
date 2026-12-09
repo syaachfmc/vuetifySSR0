@@ -1,0 +1,131 @@
+<!-- File: src/components/table/TablePanel.vue -->
+
+<script setup>
+import TableTitle from './TableTitle.vue'
+import TableToolbar from './TableToolbar.vue'
+
+defineProps({
+  title: {
+    type: String,
+    required: true
+  },
+
+  subtitle: {
+    type: String,
+    default: ''
+  },
+
+  recordCount: {
+    type: Number,
+    default: null
+  },
+
+  search: {
+    type: String,
+    default: ''
+  },
+
+  showSearch: {
+    type: Boolean,
+    default: true
+  },
+
+  showAdd: {
+    type: Boolean,
+    default: true
+  },
+
+  showDelete: {
+    type: Boolean,
+    default: true
+  },
+
+  disableDelete: {
+    type: Boolean,
+    default: false
+  },
+
+  showRefresh: {
+    type: Boolean,
+    default: true
+  }
+})
+
+const emit = defineEmits([
+  'update:search',
+  'add',
+  'delete',
+  'refresh',
+  'export'
+])
+</script>
+
+<template>
+  <section class="table-panel">
+    <TableTitle
+      :title="title"
+      :subtitle="subtitle"
+      :record-count="recordCount"
+    >
+      <template #header-right>
+        <slot name="header-right" />
+      </template>
+    </TableTitle>
+
+    <div class="table-content-area">
+      <slot />
+    </div>
+
+    <TableToolbar
+      :search="search"
+      :show-search="showSearch"
+      :show-add="showAdd"
+      :show-delete="showDelete"
+      :disable-delete="disableDelete"
+      :show-refresh="showRefresh"
+      @update:search="emit('update:search', $event)"
+      @add="emit('add')"
+      @delete="emit('delete')"
+      @refresh="emit('refresh')"
+      @export="emit('export')"
+    >
+      <template #actions>
+        <slot name="toolbar-actions" />
+      </template>
+    </TableToolbar>
+  </section>
+</template>
+
+<style scoped>
+.table-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 220px;
+  min-width: 0;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.table-content-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  position: relative;
+}
+
+.table-content-area :deep(.v-table) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-content-area :deep(.v-table__wrapper) {
+  flex: 1 1 auto;
+  overflow: auto;
+}
+</style>
