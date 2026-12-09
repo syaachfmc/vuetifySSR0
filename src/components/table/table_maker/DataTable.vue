@@ -130,6 +130,43 @@ const linkFields = computed(() => {
 })
 
 // =====================================================
+// DATE FIELDS
+// =====================================================
+
+const dateFields = computed(() => {
+
+return props.scheme.filter(
+  field =>
+    field.tableComponent === 'date' &&
+    !field.tableHidden
+)
+
+})
+
+// =====================================================
+// FORMAT DATE (dd mmm yyyy)
+// =====================================================
+
+function formatDate(value) {
+
+if (!value) return '-'
+
+const date = new Date(value)
+
+// Kalau value-nya bukan tanggal valid, balikin teks aslinya biar gak error
+if (Number.isNaN(date.getTime())) {
+  return String(value)
+}
+
+const day = String(date.getDate()).padStart(2, '0')
+const month = date.toLocaleString('en-GB', { month: 'short' })
+const year = date.getFullYear()
+
+return `${day} ${month} ${year}`
+
+}
+
+// =====================================================
 // VALIDATE URL
 // =====================================================
 
@@ -265,6 +302,23 @@ function handleRowClick(event, payload) {
 
     </template>
 
+<!-- =============================================== -->
+    <!-- DATE COMPONENT                                  -->
+    <!-- =============================================== -->
+
+    <template
+      v-for="field in dateFields"
+      :key="field.fieldID"
+      #[`item.${field.fieldID}`]="{ item }"
+    >
+
+      <span class="text-no-wrap">
+        {{ formatDate((item?.raw ?? item)?.[field.fieldID]) }}
+      </span>
+
+    </template>
+    
+    
     <!-- =============================================== -->
     <!-- FORWARD CUSTOM SLOTS -->
     <!-- =============================================== -->
