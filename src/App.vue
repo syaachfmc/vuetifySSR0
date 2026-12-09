@@ -7,7 +7,7 @@ import AppHeader from './components/layout/AppHeader.vue'
 import TabNavigation from './components/layout/TabNavigation.vue'
 import ResizableSplitter from './components/layout/ResizableSplitter.vue'
 import { useResizable } from './composables/useResizable'
-import Table_Shipment from './components/table/Table_Shipment.vue'
+import Table_Shipment from './components/table/templates/Table_Shipment.vue'
 import Tab01Shipments from './tabs/Tab01Shipments.vue'
 import Tab01X from './tabs/Tab01X.vue'
 

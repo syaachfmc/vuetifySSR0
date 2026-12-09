@@ -1,5 +1,5 @@
-<!-- File:  components\table\DataTable.vue  -->
 
+<!-- File: components/table/DataTable.vue -->
 
 <script setup>
 import { computed } from 'vue'
@@ -115,6 +115,64 @@ const tableHeaders = computed(() => {
 })
 
 // =====================================================
+// LINK FIELDS
+// =====================================================
+
+const linkFields = computed(() => {
+
+  return props.scheme.filter(
+    field =>
+      field.tableComponent === 'link' &&
+      !field.tableHidden
+  )
+
+})
+
+// =====================================================
+// VALIDATE URL
+// =====================================================
+
+function getSafeUrl(value) {
+
+  if (typeof value !== 'string' || !value.trim()) {
+    return null
+  }
+
+  try {
+
+    const url = new URL(value)
+
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      return null
+    }
+
+    return url.href
+
+  } catch {
+    return null
+  }
+
+}
+
+// =====================================================
+// OPEN LINK
+// =====================================================
+
+function openLink(value) {
+
+  const url = getSafeUrl(value)
+
+  if (!url) return
+
+  window.open(
+    url,
+    '_blank',
+    'noopener,noreferrer'
+  )
+
+}
+
+// =====================================================
 // VISIBLE COUNT
 // =====================================================
 
@@ -127,6 +185,7 @@ function handleCurrentItems(items) {
 // =====================================================
 
 function getRowProps({ item }) {
+
   const row = item?.raw ?? item
   const rowId = row?.[props.itemValue]
 
@@ -142,6 +201,7 @@ function getRowProps({ item }) {
       ? 'bg-blue-lighten-5 font-weight-medium cursor-pointer'
       : 'cursor-pointer'
   }
+
 }
 
 // =====================================================
@@ -151,15 +211,76 @@ function getRowProps({ item }) {
 function handleRowClick(event, payload) {
   emit('row-click', event, payload)
 }
+
 </script>
 
 <template>
-  <v-data-table :items="items" :headers="tableHeaders" :search="search" :loading="loading" :loading-text="loadingText"
-    :item-value="itemValue" :density="density" :fixed-header="fixedHeader" :hover="hover"
-    :hide-default-footer="hideDefaultFooter" :items-per-page="itemsPerPage" :row-props="getRowProps"
-    @update:current-items="handleCurrentItems" @click:row="handleRowClick">
-    <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
-      <slot :name="slotName" v-bind="slotProps ?? {}" />
+
+  <v-data-table
+    :items="items"
+    :headers="tableHeaders"
+    :search="search"
+    :loading="loading"
+    :loading-text="loadingText"
+    :item-value="itemValue"
+    :density="density"
+    :fixed-header="fixedHeader"
+    :hover="hover"
+    :hide-default-footer="hideDefaultFooter"
+    :items-per-page="itemsPerPage"
+    :row-props="getRowProps"
+    @update:current-items="handleCurrentItems"
+    @click:row="handleRowClick"
+  >
+
+    <!-- =============================================== -->
+    <!-- LINK COMPONENT -->
+    <!-- =============================================== -->
+
+    <template
+      v-for="field in linkFields"
+      :key="field.fieldID"
+      #[`item.${field.fieldID}`]="{ item }"
+    >
+
+      <v-tooltip text="Open document" location="top">
+
+        <template #activator="{ props: tooltipProps }">
+
+          <v-icon
+            v-bind="tooltipProps"
+            icon="mdi-folder-open"
+            color="primary"
+            class="cursor-pointer"
+            size="small"
+            @click.stop="openLink(
+              (item?.raw ?? item)?.[field.fieldID]
+            )"
+          />
+
+        </template>
+
+      </v-tooltip>
+
     </template>
+
+    <!-- =============================================== -->
+    <!-- FORWARD CUSTOM SLOTS -->
+    <!-- =============================================== -->
+
+    <template
+      v-for="(_, slotName) in $slots"
+      :key="slotName"
+      #[slotName]="slotProps"
+    >
+
+      <slot
+        :name="slotName"
+        v-bind="slotProps ?? {}"
+      />
+
+    </template>
+
   </v-data-table>
+
 </template>

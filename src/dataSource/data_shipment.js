@@ -3,11 +3,11 @@
 import { createDataSource } from './dataFactory.js'
 
 
-const shipments = createDataSource({ 
-  initialData: [],
-  GsheetID : '1MoKeEV6vak2LeuXTIysK-0lQl6k5orB7e84H_s4vs8s',
-  sheetName : '📑Data',
-  validator: Array.isArray
+const shipments = createDataSource({
+    initialData: [],
+    GsheetID: '1MoKeEV6vak2LeuXTIysK-0lQl6k5orB7e84H_s4vs8s',
+    sheetName: '📑Data',
+    validator: Array.isArray
 })
 
 export const shipments_data = shipments.data
@@ -17,21 +17,22 @@ export const shipments_fetchData = shipments.fetchData
 export const shipments_reset = shipments.reset
 export const shipments_cancel = shipments.cancel
 export const shipments_tableConfig = {
-  title: 'Master Shipments',
-  subtitle: 'Baris untuk sinkronisasi form & detail',  
-  itemValue: 'id',  
-  mainColumn: 'ShipmentNo',
-  density: 'compact',  
-  loadingText: 'Mengambil data shipment...',  
-  statusColumn: 'status',  
-  statusColors: {
-    Delivered: 'success',
-    'In Transit': 'info',
-    Booked: 'warning',
-    Pending: 'warning',
-    Cancelled: 'error'
-  }
+    title: 'Master Shipments',
+    subtitle: 'Baris untuk sinkronisasi form & detail',
+    itemValue: 'id',
+    mainColumn: 'ShipmentNo',
+    density: 'compact',
+    loadingText: 'Mengambil data shipment...',
+    statusColumn: 'status',
+    statusColors: {
+        Delivered: 'success',
+        'In Transit': 'info',
+        Booked: 'warning',
+        Pending: 'warning',
+        Cancelled: 'error'
+    }
 }
+
 
 export const shipments_scheme = [
     {
@@ -447,6 +448,21 @@ export const shipments_scheme = [
         tableComponent: 'text',
         tableHidden: false,
         inputComponent: 'text',
+        inputHidden: false,
+        inputReadOnly: false,
+        inputBold: false,
+        inputDefaultWidth: '',
+        dropdownSource: '',
+        foreignKey: '',
+    },
+    {
+        fieldID: 'PackingListFile',
+        fieldTitle: 'Files',
+        fieldDescription: 'Kumpulan berkas atau dokumen pendukung terkait pengiriman cargo.',
+        fieldType: 'string',
+        tableComponent: 'link',
+        tableHidden: false,
+        inputComponent: 'upload',
         inputHidden: false,
         inputReadOnly: false,
         inputBold: false,

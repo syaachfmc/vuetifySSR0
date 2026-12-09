@@ -31,7 +31,7 @@ const tab_shipmentLayout = [
 ['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
 ['', 'PONo', '', 'POAddendum'],
 ['', '', 'ShipmentArrangedBy', ''],
-['', 'PONo', '', '']
+['PackingListFile', 'PONo', '', '']
 ]
 
 // =====================================================
