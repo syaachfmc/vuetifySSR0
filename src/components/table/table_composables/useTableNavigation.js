@@ -71,6 +71,19 @@ export function useTableNavigation(
     scroller.cancel()
   })
 
+  function computeCenteredTarget(scrollContainer, rowEl) {
+    const rowRect = rowEl.getBoundingClientRect()
+    const containerRect = scrollContainer.getBoundingClientRect()
+
+    return (
+      scrollContainer.scrollTop +
+      rowRect.top -
+      containerRect.top -
+      scrollContainer.clientHeight / 2 +
+      rowEl.offsetHeight / 2
+    )
+  }
+
   async function findAndScrollToRow(selectedId, effectiveDuration, items = [], itemValue = 'id') {
     await nextTick()
 
@@ -85,47 +98,52 @@ export function useTableNavigation(
         ? CSS.escape(String(selectedId))
         : String(selectedId).replace(/"/g, '\\"')
 
-    const targetRow = rootEl.querySelector(`tbody tr[data-row-id="${escapedId}"]`)
     const scrollContainer =
       rootEl.querySelector('.v-table__wrapper') ?? rootEl
+    if (!scrollContainer) {
+      return false
+    }
 
-    if (targetRow && scrollContainer) {
-      const rowRect = targetRow.getBoundingClientRect()
-      const containerRect = scrollContainer.getBoundingClientRect()
-
-      const targetPosition =
-        scrollContainer.scrollTop +
-        rowRect.top -
-        containerRect.top -
-        scrollContainer.clientHeight / 2 +
-        targetRow.offsetHeight / 2
-
+    // 1. Jika baris sudah ada di DOM, langsung smooth scroll dari posisi scrollTop sekarang
+    const targetRow = rootEl.querySelector(`tbody tr[data-row-id="${escapedId}"]`)
+    if (targetRow) {
+      const targetPosition = computeCenteredTarget(scrollContainer, targetRow)
       scroller.scrollTo(scrollContainer, targetPosition, effectiveDuration)
       return true
     }
 
-    // Virtual table fallback: scroll ke index baris jika row belum ter-render di DOM
+    // 2. Virtual table fallback: simpan scrollTop awal, lompatkan index agar row ter-render,
+    //    hitung posisi target, lalu kembalikan scrollTop awal dan animasikan dengan smooth scroller
     if (Array.isArray(items) && items.length > 0) {
       const rowIndex = items.findIndex(
         row => String((row?.raw ?? row)?.[itemValue]) === String(selectedId)
       )
 
       if (rowIndex >= 0) {
+        const previousScrollTop = scrollContainer.scrollTop
+
         if (typeof comp?.scrollToIndex === 'function') {
           comp.scrollToIndex(rowIndex, 'center')
           await nextTick()
-          return true
+
+          const renderedRow = rootEl.querySelector(`tbody tr[data-row-id="${escapedId}"]`)
+          if (renderedRow) {
+            const targetPosition = computeCenteredTarget(scrollContainer, renderedRow)
+            scrollContainer.scrollTop = previousScrollTop
+            scroller.scrollTo(scrollContainer, targetPosition, effectiveDuration)
+            return true
+          }
         }
-        if (scrollContainer) {
-          const avgRowHeight =
-            scrollContainer.scrollHeight > 0
-              ? scrollContainer.scrollHeight / items.length
-              : 40
-          const targetPosition =
-            rowIndex * avgRowHeight - scrollContainer.clientHeight / 2 + avgRowHeight / 2
-          scroller.scrollTo(scrollContainer, targetPosition, effectiveDuration)
-          return true
-        }
+
+        const avgRowHeight =
+          scrollContainer.scrollHeight > 0
+            ? scrollContainer.scrollHeight / items.length
+            : 40
+        const targetPosition =
+          rowIndex * avgRowHeight - scrollContainer.clientHeight / 2 + avgRowHeight / 2
+        scrollContainer.scrollTop = previousScrollTop
+        scroller.scrollTo(scrollContainer, targetPosition, effectiveDuration)
+        return true
       }
     }
 
