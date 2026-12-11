@@ -1,10 +1,60 @@
 ﻿// File Name : ./dataSource/dataFactory.js
 
+// File Name : ./dataSource/dataFactory.js
 
 import { ref } from 'vue'
+import { activeProjectID } from '../config/projectConfig.js'
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbyXAZ5RnaCpF12RU46sZrkG-YLmPOymg4qHnmKYUcQxqJxNLfw9UAfLbInkNkYtqbZIZg/exec'
+
 const DEFAULT_TIMEOUT = 15000
+
+// =====================================================
+// DATA SOURCE REGISTRY
+// =====================================================
+
+const dataSourceRegistry = new Set()
+
+export function getRegisteredDataSources() {
+  return [...dataSourceRegistry]
+}
+
+// =====================================================
+// GLOBAL RELOAD
+// =====================================================
+
+export async function reloadAllDataSources(options = {}) {
+
+  const projectID = options.ProjectID ?? activeProjectID.value
+
+  const sources = [...dataSourceRegistry]
+
+  const results = await Promise.allSettled(
+    sources.map(source => {
+      return source.fetchData({
+        ...(source.useProjectID ? { ProjectID: projectID } : {})
+      })
+    })
+  )
+
+  const failed = results
+    .map((result, index) => ({
+      result,
+      source: sources[index]
+    }))
+    .filter(item => item.result.status === 'rejected')
+
+  return {
+    total: sources.length,
+    success: sources.length - failed.length,
+    failed: failed.length,
+    errors: failed.map(item => item.result.reason)
+  }
+}
+
+// =====================================================
+// CREATE DATA SOURCE
+// =====================================================
 
 export function createDataSource({
   url = API_URL,
@@ -14,34 +64,46 @@ export function createDataSource({
   body = null,
   initialData = [],
   validator = Array.isArray,
+
+  // Per Data Source Configuration
   GsheetID = '',
-  sheetName = ''
+  sheetName = '',
+  useProjectID = false
 }) {
+
   const data = ref(initialData)
   const loading = ref(false)
   const error = ref(null)
 
   let controller = null
+  let requestID = 0
 
   async function fetchData(options = {}) {
-    loading.value = true
-    error.value = null
+
+    const currentRequestID = ++requestID
 
     controller?.abort()
 
     const currentController = new AbortController()
     controller = currentController
 
+    loading.value = true
+    error.value = null
+
     const timeoutId = setTimeout(() => {
       currentController.abort()
     }, options.timeout ?? timeout)
 
     try {
-      // URL dan parameter
+
       const requestUrl = new URL(options.url ?? url)
 
+      // Spreadsheet configuration remains local
       const spreadsheetID = options.GsheetID ?? GsheetID
       const targetSheet = options.sheetName ?? sheetName
+
+      // ProjectID follows global configuration
+      const projectID = options.ProjectID ?? activeProjectID.value
 
       if (spreadsheetID) {
         requestUrl.searchParams.set('GsheetID', spreadsheetID)
@@ -50,6 +112,16 @@ export function createDataSource({
       if (targetSheet) {
         requestUrl.searchParams.set('sheetName', targetSheet)
       }
+
+      if (useProjectID && projectID) {
+        requestUrl.searchParams.set('ProjectID', projectID)
+      }
+console.log ("spreadsheetID:", spreadsheetID)
+console.log ("targetSheet:", targetSheet)
+console.log ("projectID:", projectID) 
+
+
+      console.log('fetchData: Requesting', requestUrl.toString())
 
       const response = await fetch(requestUrl.toString(), {
         method: options.method ?? method,
@@ -71,25 +143,33 @@ export function createDataSource({
         )
       }
 
-      data.value = result
+      // Prevent outdated requests from overwriting new data
+      if (currentRequestID === requestID) {
+        data.value = result
+      }
 
       return result
 
     } catch (err) {
-      if (err.name === 'AbortError') {
-        error.value = 'Request timeout atau dibatalkan'
-      } else {
-        error.value = err.message || 'Gagal mengambil data'
-      }
 
-      console.error('fetchData:', err)
+      if (currentRequestID === requestID) {
+
+        if (err.name === 'AbortError') {
+          error.value = 'Request timeout atau dibatalkan'
+        } else {
+          error.value = err.message || 'Gagal mengambil data'
+        }
+
+        console.error('fetchData:', err)
+      }
 
       throw err
 
     } finally {
+
       clearTimeout(timeoutId)
 
-      if (controller === currentController) {
+      if (currentRequestID === requestID) {
         controller = null
         loading.value = false
       }
@@ -105,12 +185,20 @@ export function createDataSource({
     controller?.abort()
   }
 
-  return {
+  const source = {
     data,
     loading,
     error,
     fetchData,
     reset,
-    cancel
+    cancel,
+    useProjectID,
+    GsheetID,
+    sheetName
   }
+
+  // Automatically register this Data Source
+  dataSourceRegistry.add(source)
+
+  return source
 }

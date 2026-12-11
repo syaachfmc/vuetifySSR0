@@ -1,6 +1,5 @@
 ﻿// File Name : ./stores/appStore.js
 
-
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
@@ -8,21 +7,28 @@ import { defineStore } from 'pinia'
 import { shipments_data } from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
 
 export const useAppStore = defineStore('appStore', () => {
-
-   // Shipments data source
-
+  // Shipments data source
   const shipments = shipments_data
   const selectedShipmentId = ref(null)
 
   const selectedShipment = computed(() => {
-    return shipments.value.find(
-      item => item.id === selectedShipmentId.value
-    ) || null
+    const targetId = selectedShipmentId.value
+    if (targetId == null || targetId === '') return null
+
+    return (
+      shipments.value.find(
+        item => String(item.id) === String(targetId)
+      ) || null
+    )
   })
 
+  function resetProjectState() {
+    selectedShipmentId.value = null
+    shipmentsFetched.value = false
+    lastShipmentFetchAt.value = null
+  }
 
   // cargo items data source
-
   const cargoItems = ref([
     {
       id: 'PKG-101',
@@ -122,24 +128,27 @@ export const useAppStore = defineStore('appStore', () => {
     }
   ])
 
-
   // =====================================================
   // CROSS-TAB SELECTION STATE
   // =====================================================
 
-
   const filteredCargoByShipment = computed(() => {
+    const targetId = selectedShipmentId.value
+    if (targetId == null || targetId === '') return []
+
     return cargoItems.value.filter(
-      item => item.shipmentId === selectedShipmentId.value
+      item => String(item.shipmentId) === String(targetId)
     )
   })
 
   const filteredRsrByShipment = computed(() => {
+    const targetId = selectedShipmentId.value
+    if (targetId == null || targetId === '') return []
+
     return rsrRecords.value.filter(
-      item => item.shipmentId === selectedShipmentId.value
+      item => String(item.shipmentId) === String(targetId)
     )
   })
-
 
   // =====================================================
   // ACTIONS
@@ -152,7 +161,10 @@ export const useAppStore = defineStore('appStore', () => {
     }
 
     if (id === undefined || id === '') {
-      console.warn('selectShipment: ID tidak valid', id)
+      return
+    }
+
+    if (String(selectedShipmentId.value) === String(id)) {
       return
     }
 
@@ -193,7 +205,6 @@ export const useAppStore = defineStore('appStore', () => {
   function addCargoItem(item) {
     cargoItems.value.push(item)
   }
-
 
   const shipmentsFetched = ref(false)
   const lastShipmentFetchAt = ref(null)
@@ -238,9 +249,8 @@ export const useAppStore = defineStore('appStore', () => {
     shipmentsFetched,
     lastShipmentFetchAt,
     markShipmentsFetched,
-    resetShipmentsFetchState
+    resetShipmentsFetchState,
+
+    resetProjectState
   }
-
-
-
 })

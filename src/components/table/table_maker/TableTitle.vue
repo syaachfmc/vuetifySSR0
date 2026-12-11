@@ -1,6 +1,5 @@
 ﻿<!-- File Name : ./components/table/table_maker/TableTitle.vue -->
 
-
 <script setup>
 defineProps({
   title: { type: String, required: true },

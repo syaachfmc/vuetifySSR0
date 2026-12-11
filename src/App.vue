@@ -1,24 +1,72 @@
 ﻿<!-- File Name : ./App.vue -->
 
-
 <script setup>
+import { onMounted, ref } from 'vue'
+
+// =====================================================
+// GLOBAL PROJECT CONFIG
+// =====================================================
+
+import {
+  activeProjectID,
+  setActiveProjectID
+} from './config/projectConfig.js'
+
+// =====================================================
+// DATA SOURCE
+// =====================================================
+
+import {
+  reloadAllDataSources
+} from './dataSource/dataFactory.js'
+
+// =====================================================
+// STORE
+// =====================================================
+
 import { useAppStore } from './stores/appStore.js'
 import { useTabManager } from './composables/useTabManager.js'
+
+// =====================================================
+// COMPONENTS
+// =====================================================
+
 import MainContainer from './components/layout/MainContainer.vue'
 import AppHeader from './components/layout/AppHeader.vue'
 import TabNavigation from './components/layout/TabNavigation.vue'
 import ResizableSplitter from './components/layout/ResizableSplitter.vue'
 import { useResizable } from './composables/useResizable.js'
+
 import Table_Shipment from './components/table/table_templates/Table_Shipment/Table_Shipment.vue'
 import Tab01Shipments from './tabs/Tab01Shipments.vue'
 import Tab01X from './tabs/Tab01X.vue'
 
-
-
+// =====================================================
+// STORE INITIALIZATION
+// =====================================================
 
 const store = useAppStore()
 
-// Resizable split antara Tabel Kiri (60%) dan Tabel Kanan (40%)
+// =====================================================
+// TABLE REFS
+// =====================================================
+
+const tableShipmentARef = ref(null)
+const tableShipmentBRef = ref(null)
+
+// =====================================================
+// GLOBAL PROJECT ID
+// =====================================================
+
+// Ref lokal dipisahkan dari activeProjectID agar
+// perubahan v-model tidak mengubah konfigurasi global
+// sebelum handleProjectChange dijalankan.
+const projectID = ref(activeProjectID.value)
+
+// =====================================================
+// RESIZABLE
+// =====================================================
+
 const {
   containerRef,
   leftPercent,
@@ -27,8 +75,11 @@ const {
   rightPaneStyle,
   startResize,
   resetSplit
-} = useResizable({ initialLeftPercent: 60, minPercent:  5, maxPercent: 75 })
+} = useResizable({ initialLeftPercent: 60, minPercent: 5, maxPercent: 75 })
 
+// =====================================================
+// TAB MANAGER
+// =====================================================
 
 const {
   tabs,
@@ -51,14 +102,16 @@ const {
     icon: 'mdi-ferry',
     component: Tab01X,
     closable: false
-  },  
-
-
- 
+  }
 ])
+
+// =====================================================
+// DYNAMIC TAB
+// =====================================================
 
 function handleAddDynamicTab() {
   const count = tabs.value.length + 1
+
   addTab({
     id: `tab-custom-${Date.now()}`,
     title: `0${count}. Custom View`,
@@ -67,50 +120,253 @@ function handleAddDynamicTab() {
     closable: true
   })
 }
+
+// =====================================================
+// GLOBAL RELOAD
+// =====================================================
+
+async function handleGlobalReload(targetProjectID = activeProjectID.value) {
+  try {
+    const result = await reloadAllDataSources({
+      ProjectID: targetProjectID
+    })
+
+    console.log('Global Reload Result:', result)
+
+    if (result.failed > 0) {
+      console.error(
+        'Some Data Sources failed:',
+        result.errors
+      )
+    }
+
+    return result
+
+  } catch (error) {
+    console.error('Global Reload Error:', error)
+    return null
+  }
+}
+
+// =====================================================
+// PROJECT CHANGE
+// =====================================================
+
+async function handleProjectChange(newProjectID) {
+  if (!newProjectID) return
+
+  if (newProjectID === activeProjectID.value) return
+
+  setActiveProjectID(newProjectID)
+
+  store.resetProjectState()
+
+  showSnackbar(
+    `Switching Project to ${newProjectID}. Loading data...`,
+    'info'
+  )
+
+  const result = await handleGlobalReload(newProjectID)
+
+  if (!result) {
+    showSnackbar(
+      `Gagal memuat data ProjectID ${newProjectID}`,
+      'error'
+    )
+    return
+  }
+
+  if (result.failed > 0) {
+    showSnackbar(
+      `Project ${newProjectID}: ${result.success} berhasil, ${result.failed} gagal.`,
+      'error'
+    )
+    return
+  }
+
+  store.markShipmentsFetched()
+
+  showSnackbar(
+    `Project ${newProjectID} berhasil dimuat.`,
+    'success'
+  )
+}
+
+// =====================================================
+// INITIAL FETCH
+// =====================================================
+
+onMounted(async () => {
+  showSnackbar(
+    `Loading Project ${activeProjectID.value}...`,
+    'info'
+  )
+
+  const result = await handleGlobalReload()
+
+  if (!result) {
+    showSnackbar(
+      'Gagal memuat data awal.',
+      'error'
+    )
+    return
+  }
+
+  if (result.failed > 0) {
+    showSnackbar(
+      `Initial Fetch: ${result.success} berhasil, ${result.failed} gagal.`,
+      'error'
+    )
+    return
+  }
+
+  store.markShipmentsFetched()
+
+  showSnackbar(
+    `Project ${activeProjectID.value} berhasil dimuat.`,
+    'success'
+  )
+})
+
+// =====================================================
+// SNACKBAR NOTIFICATION
+// =====================================================
+
+const snackbar = ref(false)
+const snackbarMessage = ref('')
+const snackbarColor = ref('success')
+const snackbarTimeout = ref(3000)
+
+function showSnackbar(message, color = 'success') {
+  snackbarMessage.value = message
+  snackbarColor.value = color
+  snackbar.value = true
+}
 </script>
 
 <template>
   <v-app>
     <MainContainer>
-      <!-- Top Application Header -->
+
+      <!-- =========================================== -->
+      <!-- HEADER -->
+      <!-- =========================================== -->
+
       <template #header>
-        <AppHeader title="LOGISTICSS DATA WORKSPACE" subtitle="Modular Multi-Table & Resizable Workspace">
+        <AppHeader
+          title="LOGISTICSS DATA WORKSPACE"
+          subtitle="Modular Multi-Table & Resizable Workspace"
+          v-model:projectID="projectID"
+          @update:projectID="handleProjectChange"
+        >
           <template #actions>
-            <v-chip color="primary" variant="tonal" size="small" prepend-icon="mdi-link-variant">
-              Active Shipment: {{ store.selectedShipment?.['ShipmentNo'] ?? 'None' }}
+            <v-chip
+              color="primary"
+              variant="tonal"
+              size="small"
+              prepend-icon="mdi-link-variant"
+            >
+              Active Shipment:
+              {{ store.selectedShipment?.['ShipmentNo'] ?? 'None' }}
             </v-chip>
           </template>
         </AppHeader>
       </template>
 
+      <!-- =========================================== -->
+      <!-- MAIN WORKSPACE -->
+      <!-- =========================================== -->
+
       <div class="main-workspace">
-        <!-- Dual Resizable Table Area -->
-        <div ref="containerRef" class="split-tables-row">
-          <!-- Left TablePanel -->
-          <div :style="leftPaneStyle" class="pane-wrapper"> 
-            <Table_Shipment />
-                       
+
+        <div
+          ref="containerRef"
+          class="split-tables-row"
+        >
+
+          <!-- LEFT TABLE A -->
+          <div
+            :style="leftPaneStyle"
+            class="pane-wrapper"
+          >
+            <Table_Shipment ref="tableShipmentARef" />
           </div>
 
-          <!-- Resizable Drag Handler -->
-          <ResizableSplitter :is-dragging="isDragging" @start-resize="startResize" @reset-split="resetSplit" />
+          <!-- RESIZABLE SPLITTER -->
+          <ResizableSplitter
+            :is-dragging="isDragging"
+            @start-resize="startResize"
+            @reset-split="resetSplit"
+          />
 
-          <!-- Right TablePanel -->
-          <div :style="rightPaneStyle" class="pane-wrapper">
-            <!-- Dynamic Active Tab Content -->
+          <!-- LEFT TABLE B -->
+          <div
+            :style="leftPaneStyle"
+            class="pane-wrapper"
+          >
+            <Table_Shipment ref="tableShipmentBRef" />
+          </div>
+
+          <!-- RESIZABLE SPLITTER -->
+          <ResizableSplitter
+            :is-dragging="isDragging"
+            @start-resize="startResize"
+            @reset-split="resetSplit"
+          />          
+
+          <!-- RIGHT TABLE / ACTIVE TAB -->
+          <div
+            :style="rightPaneStyle"
+            class="pane-wrapper"
+          >
             <KeepAlive>
-              <component :is="activeTab?.component" v-if="activeTab" :key="activeTab.id" v-bind="activeTab.props" />
+              <component
+                :is="activeTab?.component"
+                v-if="activeTab"
+                :key="activeTab.id"
+                v-bind="activeTab.props"
+              />
             </KeepAlive>
           </div>
+
         </div>
       </div>
 
-      <!-- Bottom Tab Navigation Buttons -->
+      <!-- =========================================== -->
+      <!-- FOOTER / TAB NAVIGATION -->
+      <!-- =========================================== -->
+
       <template #footer>
-        <TabNavigation :tabs="tabs" :active-tab-id="activeTabId" @select-tab="setActiveTab"
-          @add-tab="handleAddDynamicTab" @remove-tab="removeTab" />
+        <TabNavigation
+          :tabs="tabs"
+          :active-tab-id="activeTabId"
+          @select-tab="setActiveTab"
+          @add-tab="handleAddDynamicTab"
+          @remove-tab="removeTab"
+        />
       </template>
+
     </MainContainer>
+
+    <v-snackbar
+      v-model="snackbar"
+      :color="snackbarColor"
+      :timeout="snackbarTimeout"
+      location="bottom right"
+      variant="elevated"
+    >
+      {{ snackbarMessage }}
+
+      <template #actions>
+        <v-btn
+          variant="text"
+          @click="snackbar = false"
+        >
+          Close
+        </v-btn>
+      </template>
+    </v-snackbar>
+
   </v-app>
 </template>
 

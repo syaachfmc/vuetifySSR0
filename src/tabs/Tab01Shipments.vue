@@ -6,6 +6,7 @@ import { useAppStore } from '../stores/appStore.js'
 import { useResizable } from '../composables/useResizable.js'
 import TabHeader from '../components/layout/TabHeader.vue'
 import FormContainer from '../components/form/FormContainer.vue'
+import Table_Shipment from '../components/table/table_templates/Table_Shipment/Table_Shipment.vue'
 
 const shipmentLayout = [
   ['id', 'blNumber', '', 'project'],
@@ -152,19 +153,20 @@ function handleAddCargo() {
         </span>
       </template>
     </TabHeader>
-
+    <!-- <Table_Shipment /> -->
 
     <!-- Bottom Text Field Container -->
     <FormContainer
-  v-model="formData"
-  :title="`Edit Shipment: ${formData.id || '-'}`"
-  :fields="formFields"
-  :layout="shipmentLayout"
-  :disabled="!store.selectedShipment"
-  @save="handleSaveForm"
-  @reset="handleResetForm"
-/>
+        v-model="formData"
+        :title="`Edit Shipment: ${formData.id || '-'}`"
+        :fields="formFields"
+        :layout="shipmentLayout"
+        :disabled="!store.selectedShipment"
+        @save="handleSaveForm"
+        @reset="handleResetForm"
+      />
   </div>
+ 
 </template>
 
 <style scoped>

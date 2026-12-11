@@ -1,6 +1,4 @@
-﻿<!-- File Name : ./components/table/table_maker/StatusCell.vue -->
-
-  
+﻿<!-- File Name : ./components/table/table_maker/TableStatusCell.vue -->
 
 <script setup>
 import { computed } from 'vue'
@@ -10,7 +8,6 @@ const props = defineProps({
     type: [String, Number],
     default: '-'
   },
-
   colors: {
     type: Object,
     default: () => ({
@@ -26,9 +23,7 @@ const props = defineProps({
   }
 })
 
-const color = computed(() => {
-  return props.colors[props.value] || 'grey'
-})
+const color = computed(() => props.colors[props.value] || 'grey')
 </script>
 
 <template>

@@ -1,56 +1,63 @@
 ﻿// File Name : ./components/table/table_composables/useTableNavigation.js
 
+import { nextTick, onBeforeUnmount } from 'vue'
 
+const DEFAULT_DURATION = 500
 
-import { nextTick } from 'vue'
+function createSmoothScroller() {
+  let rafId = null
 
-// =====================================================
-// CONFIGURATION
-// =====================================================
-
-const DEFAULT_DURATION = 300
-
-// =====================================================
-// CUSTOM SCROLL ANIMATION
-// =====================================================
-
-function smoothScrollTo(
-  element,
-  target,
-  duration = DEFAULT_DURATION
-) {
-  const start = element.scrollTop
-  const distance = target - start
-  const startTime = performance.now()
-
-  function animate(currentTime) {
-    const elapsed = currentTime - startTime
-
-    const progress = Math.min(
-      elapsed / duration,
-      1
-    )
-
-    // Ease-in-out
-    const ease =
-      progress < 0.5
-        ? 2 * progress * progress
-        : 1 - Math.pow(-2 * progress + 2, 2) / 2
-
-    element.scrollTop =
-      start + distance * ease
-
-    if (progress < 1) {
-      requestAnimationFrame(animate)
+  function cancel() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId)
+      rafId = null
     }
   }
 
-  requestAnimationFrame(animate)
-}
+  function scrollTo(element, target, duration = DEFAULT_DURATION) {
+    cancel()
+    if (!element) return
 
-// =====================================================
-// TABLE NAVIGATION
-// =====================================================
+    const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight)
+    const clampedTarget = Math.min(Math.max(0, target), maxScroll)
+
+    if (!duration || duration <= 0) {
+      element.scrollTop = clampedTarget
+      return
+    }
+
+    const start = element.scrollTop
+    const distance = clampedTarget - start
+    if (distance === 0) return
+
+    const startTime = performance.now()
+
+    function animate(currentTime) {
+      const elapsed = currentTime - startTime
+      const progress = Math.min(elapsed / duration, 1)
+
+      const ease =
+        progress < 0.5
+          ? 2 * progress * progress
+          : 1 - Math.pow(-2 * progress + 2, 2) / 2
+
+      element.scrollTop = start + distance * ease
+
+      if (progress < 1) {
+        rafId = requestAnimationFrame(animate)
+      } else {
+        rafId = null
+      }
+    }
+
+    rafId = requestAnimationFrame(animate)
+  }
+
+  return {
+    scrollTo,
+    cancel
+  }
+}
 
 export function useTableNavigation(
   tableRef,
@@ -58,9 +65,84 @@ export function useTableNavigation(
     duration = DEFAULT_DURATION
   } = {}
 ) {
+  const scroller = createSmoothScroller()
 
-  async function goToRow(selectedId) {
+  onBeforeUnmount(() => {
+    scroller.cancel()
+  })
 
+  async function findAndScrollToRow(selectedId, effectiveDuration, items = [], itemValue = 'id') {
+    await nextTick()
+
+    const comp = tableRef?.value
+    const rootEl = comp?.$el ?? comp
+    if (!rootEl) {
+      return false
+    }
+
+    const escapedId =
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(String(selectedId))
+        : String(selectedId).replace(/"/g, '\\"')
+
+    const targetRow = rootEl.querySelector(`tbody tr[data-row-id="${escapedId}"]`)
+    const scrollContainer =
+      rootEl.querySelector('.v-table__wrapper') ?? rootEl
+
+    if (targetRow && scrollContainer) {
+      const rowRect = targetRow.getBoundingClientRect()
+      const containerRect = scrollContainer.getBoundingClientRect()
+
+      const targetPosition =
+        scrollContainer.scrollTop +
+        rowRect.top -
+        containerRect.top -
+        scrollContainer.clientHeight / 2 +
+        targetRow.offsetHeight / 2
+
+      scroller.scrollTo(scrollContainer, targetPosition, effectiveDuration)
+      return true
+    }
+
+    // Virtual table fallback: scroll ke index baris jika row belum ter-render di DOM
+    if (Array.isArray(items) && items.length > 0) {
+      const rowIndex = items.findIndex(
+        row => String((row?.raw ?? row)?.[itemValue]) === String(selectedId)
+      )
+
+      if (rowIndex >= 0) {
+        if (typeof comp?.scrollToIndex === 'function') {
+          comp.scrollToIndex(rowIndex, 'center')
+          await nextTick()
+          return true
+        }
+        if (scrollContainer) {
+          const avgRowHeight =
+            scrollContainer.scrollHeight > 0
+              ? scrollContainer.scrollHeight / items.length
+              : 40
+          const targetPosition =
+            rowIndex * avgRowHeight - scrollContainer.clientHeight / 2 + avgRowHeight / 2
+          scroller.scrollTo(scrollContainer, targetPosition, effectiveDuration)
+          return true
+        }
+      }
+    }
+
+    return false
+  }
+
+  async function goToRow(
+    selectedId,
+    {
+      items = [],
+      itemValue = 'id',
+      itemsPerPage = 25,
+      currentPage = 1,
+      setPage = null,
+      duration: callDuration
+    } = {}
+  ) {
     if (
       selectedId === null ||
       selectedId === undefined ||
@@ -69,68 +151,47 @@ export function useTableNavigation(
       return false
     }
 
-    await nextTick()
+    const effectiveDuration = callDuration ?? duration
 
-    const table = tableRef.value?.$el
-
-    if (!table) {
-      console.warn('Data table element tidak ditemukan')
-      return false
+    const foundOnCurrentPage = await findAndScrollToRow(
+      selectedId,
+      effectiveDuration,
+      items,
+      itemValue
+    )
+    if (foundOnCurrentPage) {
+      return true
     }
 
-    const rows = table.querySelectorAll(
-      'tbody tr[data-row-id]'
-    )
+    if (typeof setPage === 'function' && Array.isArray(items) && items.length > 0) {
+      const rowIndex = items.findIndex(
+        row => String((row?.raw ?? row)?.[itemValue]) === String(selectedId)
+      )
 
-    const targetRow = [...rows].find(
-      row =>
-        row.dataset.rowId === String(selectedId)
-    )
-
-    if (!targetRow) {
-      console.warn('Selected row tidak ditemukan:', selectedId)
-      return false
+      if (rowIndex >= 0 && itemsPerPage > 0) {
+        const targetPage = Math.floor(rowIndex / itemsPerPage) + 1
+        if (targetPage !== currentPage) {
+          setPage(targetPage)
+          await nextTick()
+          await nextTick()
+          const foundAfterPageChange = await findAndScrollToRow(
+            selectedId,
+            effectiveDuration,
+            items,
+            itemValue
+          )
+          if (foundAfterPageChange) {
+            return true
+          }
+        }
+      }
     }
 
-    const scrollContainer = table.querySelector(
-      '.v-table__wrapper'
-    )
-
-    if (!scrollContainer) {
-      console.warn('Table scroll container tidak ditemukan')
-      return false
-    }
-
-    // =================================================
-    // CALCULATE TARGET POSITION
-    // =================================================
-
-    const rowRect = targetRow.getBoundingClientRect()
-
-    const containerRect =
-      scrollContainer.getBoundingClientRect()
-
-    const targetPosition =
-      scrollContainer.scrollTop +
-      rowRect.top -
-      containerRect.top -
-      scrollContainer.clientHeight / 2 +
-      targetRow.offsetHeight / 2
-
-    // =================================================
-    // ANIMATED SCROLL
-    // =================================================
-
-    smoothScrollTo(
-      scrollContainer,
-      Math.max(0, targetPosition),
-      duration
-    )
-
-    return true
+    return false
   }
 
   return {
-    goToRow
+    goToRow,
+    cancelScroll: scroller.cancel
   }
 }

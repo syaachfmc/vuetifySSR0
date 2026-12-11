@@ -1,6 +1,5 @@
 ﻿<!-- File Name : ./components/table/table_maker/TableToolbar.vue -->
 
-
 <script setup>
 defineProps({
   search: { type: String, default: '' },
@@ -9,6 +8,7 @@ defineProps({
   showDelete: { type: Boolean, default: true },
   disableDelete: { type: Boolean, default: false },
   showRefresh: { type: Boolean, default: true },
+  showExport: { type: Boolean, default: true }
 })
 
 const emit = defineEmits(['update:search', 'add', 'delete', 'refresh', 'export'])
@@ -43,6 +43,7 @@ const emit = defineEmits(['update:search', 'add', 'delete', 'refresh', 'export']
       </v-btn>
 
       <v-btn
+        v-if="showRefresh"
         size="x-small"
         variant="text"
         icon="mdi-refresh"
@@ -51,6 +52,7 @@ const emit = defineEmits(['update:search', 'add', 'delete', 'refresh', 'export']
       />
 
       <v-btn
+        v-if="showExport"
         size="x-small"
         variant="text"
         icon="mdi-file-export-outline"
@@ -81,6 +83,7 @@ const emit = defineEmits(['update:search', 'add', 'delete', 'refresh', 'export']
 .table-toolbar {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -92,7 +95,8 @@ const emit = defineEmits(['update:search', 'add', 'delete', 'refresh', 'export']
 
 .toolbar-search {
   width: 180px;
-  min-width: 120px;
+  min-width: 140px;
+  max-width: 100%;
 }
 
 .toolbar-search :deep(.v-field__input) {

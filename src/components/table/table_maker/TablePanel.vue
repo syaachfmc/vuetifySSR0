@@ -1,52 +1,42 @@
 ﻿<!-- File Name : ./components/table/table_maker/TablePanel.vue -->
 
-
 <script setup>
 import TableTitle from './TableTitle.vue'
 import TableToolbar from './TableToolbar.vue'
-
 
 defineProps({
   title: {
     type: String,
     required: true
   },
-
   subtitle: {
     type: String,
     default: ''
   },
-
   recordCount: {
     type: Number,
     default: null
   },
-
   search: {
     type: String,
     default: ''
   },
-
   showSearch: {
     type: Boolean,
     default: true
   },
-
   showAdd: {
     type: Boolean,
     default: true
   },
-
   showDelete: {
     type: Boolean,
     default: true
   },
-
   disableDelete: {
     type: Boolean,
     default: false
   },
-
   showRefresh: {
     type: Boolean,
     default: true
@@ -107,7 +97,7 @@ const emit = defineEmits([
   min-height: 220px;
   min-width: 0;
   background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #e1cbcc;
   border-radius: 6px;
   overflow: hidden;
 }
@@ -116,11 +106,23 @@ const emit = defineEmits([
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
-  overflow: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   position: relative;
 }
 
+.table-content-area :deep(.data-table-shell) {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 .table-content-area :deep(.v-table) {
+  flex: 1 1 auto;
+  min-height: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -128,6 +130,12 @@ const emit = defineEmits([
 
 .table-content-area :deep(.v-table__wrapper) {
   flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
+}
+
+.table-content-area :deep(.table-pagination-bar) {
+  flex: 0 0 auto;
+  z-index: 15;
 }
 </style>

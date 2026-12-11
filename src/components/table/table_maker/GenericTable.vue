@@ -1,19 +1,13 @@
 ﻿<!-- File Name : ./components/table/table_maker/GenericTable.vue -->
 
-
 <script setup>
-import { computed, useSlots, ref, watch } from 'vue'
+import { computed, useSlots, ref, watch, nextTick } from 'vue'
 
 import TablePanel from './TablePanel.vue'
 import DataTable from './DataTable.vue'
 import { useTableNotification } from '../table_composables/useTableNotification.js'
 import { useAppStore } from '../../../stores/appStore.js'
 import { useTableNavigation } from '../table_composables/useTableNavigation.js'
-
-
-// =====================================================
-// STORE
-// =====================================================
 
 const store = useAppStore()
 
@@ -25,143 +19,41 @@ const {
   closeNotification
 } = useTableNotification()
 
-// =====================================================
-// TABLE NAVIGATION
-// =====================================================
 const dataTableRef = ref(null)
-const { goToRow } = useTableNavigation(dataTableRef)
+const { goToRow, cancelScroll } = useTableNavigation(dataTableRef)
 
-// =====================================================
-// GLOBAL ROW NAVIGATION
-// =====================================================
-
-// Setiap perubahan selectedShipmentId akan memicu
-// navigasi pada setiap instance GenericTable.
-
-watch(
-  () => store.selectedShipmentId,
-
-  async (selectedId) => {
-    if (
-      selectedId === null ||
-      selectedId === undefined ||
-      selectedId === ''
-    ) {
-      return
-    }
-
-    await goToRow(selectedId)
-  },
-
-  {
-    flush: 'post'
-  }
-)
-
-
-// =====================================================
-// COMPONENT OPTIONS
-// =====================================================
+let isSelfRowClick = false
 
 defineOptions({
   inheritAttrs: false
 })
 
-// =====================================================
-// PROPS
-// =====================================================
-
 const props = defineProps({
-  // Data
-  items: {
-    type: Array,
-    default: () => []
-  },
-
-
-  //Scheme
-  scheme: {
-    type: Array,
-    default: () => []
-  },
-
-  // Search
-  search: {
-    type: String,
-    default: ''
-  },
-
-  // Loading
-  loading: {
-    type: Boolean,
-    default: false
-  },
-
-  loadingText: {
-    type: String,
-    default: 'Loading data...'
-  },
-
-  // Error / Empty State
-  error: {
-    type: [String, Boolean, Object],
-    default: null
-  },
-
-  emptyText: {
-    type: String,
-    default: 'Tidak ada data'
-  },
-
-  retryText: {
-    type: String,
-    default: 'Coba Lagi'
-  },
-
-  // DataTable
-  itemValue: {
-    type: String,
-    default: 'id'
-  },
-
-  selectedId: {
-    type: [String, Number, null],
-    default: null
-  },
-
-  density: {
-    type: String,
-    default: 'comfortable'
-  },
-
-  // TablePanel
-  title: {
-    type: String,
-    default: ''
-  },
-
-  subtitle: {
-    type: String,
-    default: ''
-  },
-
-  recordCount: {
-    type: Number,
-    default: 0
-  },
-
-  disableDelete: {
-    type: Boolean,
-    default: true
-  }
+  items: { type: Array, default: () => [] },
+  scheme: { type: Array, default: () => [] },
+  search: { type: String, default: '' },
+  page: { type: Number, default: 1 },
+  itemsPerPage: { type: Number, default: 25 },
+  loading: { type: Boolean, default: false },
+  loadingText: { type: String, default: 'Loading data...' },
+  error: { type: [String, Boolean, Object], default: null },
+  emptyText: { type: String, default: 'Tidak ada data' },
+  retryText: { type: String, default: 'Coba Lagi' },
+  itemValue: { type: String, default: 'id' },
+  selectedId: { type: [String, Number, null], default: null },
+  density: { type: String, default: 'comfortable' },
+  title: { type: String, default: '' },
+  subtitle: { type: String, default: '' },
+  recordCount: { type: Number, default: 0 },
+  disableDelete: { type: Boolean, default: true },
+  mainColumn: { type: String, default: '' },
+  syncScroll: { type: Boolean, default: true }
 })
-
-// =====================================================
-// EMITS
-// =====================================================
 
 const emit = defineEmits([
   'update:search',
+  'update:page',
+  'update:itemsPerPage',
   'update:visible-count',
   'row-click',
   'add',
@@ -170,65 +62,94 @@ const emit = defineEmits([
   'retry'
 ])
 
-// =====================================================
-// EXPOSE NOTIFICATION API
-// =====================================================
+const currentPage = ref(props.page)
+const currentItemsPerPage = ref(props.itemsPerPage)
+
+watch(
+  () => props.page,
+  val => {
+    if (val != null && val !== currentPage.value) {
+      currentPage.value = val
+    }
+  }
+)
+
+watch(
+  () => props.itemsPerPage,
+  val => {
+    if (val != null && val !== currentItemsPerPage.value) {
+      currentItemsPerPage.value = val
+    }
+  }
+)
+
+function handleUpdatePage(newPage) {
+  currentPage.value = newPage
+  emit('update:page', newPage)
+}
+
+function handleUpdateItemsPerPage(newLimit) {
+  currentItemsPerPage.value = newLimit
+  emit('update:itemsPerPage', newLimit)
+}
+
+watch(
+  () => store.selectedShipmentId,
+  async (selectedId) => {
+    if (!props.syncScroll) return
+    if (isSelfRowClick) return
+
+    if (
+      selectedId === null ||
+      selectedId === undefined ||
+      selectedId === ''
+    ) {
+      return
+    }
+
+    await goToRow(selectedId, {
+      items: props.items,
+      itemValue: props.itemValue,
+      itemsPerPage: currentItemsPerPage.value,
+      currentPage: currentPage.value,
+      setPage: handleUpdatePage
+    })
+  },
+  {
+    flush: 'post'
+  }
+)
 
 defineExpose({
   showNotification,
-  closeNotification
+  closeNotification,
+  setPage: handleUpdatePage,
+  goToRow,
+  cancelScroll
 })
-
-
-// =====================================================
-// SEARCH MODEL
-// =====================================================
 
 const searchModel = computed({
   get() {
     return props.search
   },
-
   set(value) {
     emit('update:search', value)
   }
 })
 
-// =====================================================
-// ERROR MESSAGE
-// =====================================================
-
 const errorMessage = computed(() => {
   if (!props.error) return props.emptyText
-
-  if (typeof props.error === 'string') {
-    return props.error
-  }
-
+  if (typeof props.error === 'string') return props.error
   return props.emptyText
 })
 
-// =====================================================
-// SLOT HANDLING
-// =====================================================
-
 const slots = useSlots()
 
-const forwardedSlotNames = computed(() => {
-  return Object.keys(slots).filter(name => {
-    return !['loading', 'no-data'].includes(name)
-  })
-})
-
-// =====================================================
-// EVENT HANDLERS
-// =====================================================
+const forwardedSlotNames = computed(() =>
+  Object.keys(slots).filter(name => !['loading', 'no-data'].includes(name))
+)
 
 function handleRowClick(...args) {
-
-  // Vuetify row-click:
-  // (event, { item, internalItem, value })
-
   const rowEvent = args[1]
 
   const row =
@@ -239,19 +160,28 @@ function handleRowClick(...args) {
 
   if (!row) return
 
-  // Update global selection
-  const selectedId = row[props.itemValue]
+  const clickedId = row[props.itemValue]
+  const hasValidId =
+    clickedId !== null &&
+    clickedId !== undefined &&
+    clickedId !== ''
 
-  if (
-    selectedId !== null &&
-    selectedId !== undefined &&
-    selectedId !== ''
-  ) {
-    store.selectedShipmentId = selectedId
+  cancelScroll()
+
+  if (hasValidId && String(store.selectedShipmentId) !== String(clickedId)) {
+    isSelfRowClick = true
+    if (typeof store.selectShipment === 'function') {
+      store.selectShipment(clickedId)
+    } else {
+      store.selectedShipmentId = clickedId
+    }
   }
 
-  // Forward original event
   emit('row-click', ...args)
+
+  nextTick(() => {
+    isSelfRowClick = false
+  })
 }
 
 function handleVisibleCount(count) {
@@ -260,50 +190,44 @@ function handleVisibleCount(count) {
 </script>
 
 <template>
-  <!-- ================================================= -->
-  <!-- TABLE PANEL -->
-  <!-- ================================================= -->
-
-  <TablePanel v-model:search="searchModel" :title="title" :subtitle="subtitle" :record-count="recordCount"
-    :disable-delete="disableDelete" @add="emit('add')" @delete="emit('delete')" @refresh="emit('refresh')">
-
-    <!-- =============================================== -->
-    <!-- DATA TABLE -->
-    <!-- =============================================== -->
-
-    <DataTable 
-        ref="dataTableRef" 
-        v-bind="$attrs" 
-        :items="items" 
-        :scheme="scheme"
-        :search="search" 
-        :loading="loading"
-        :loading-text="loadingText" 
-        :item-value="itemValue" 
-        :selected-id="selectedId" 
-        :density="density"
-        @row-click="handleRowClick" 
-        @update:visible-count="handleVisibleCount">
-
-
-      <!-- ============================================= -->
-      <!-- LOADING STATE -->
-      <!-- ============================================= -->
-
+  <TablePanel
+    v-model:search="searchModel"
+    :title="title"
+    :subtitle="subtitle"
+    :record-count="recordCount"
+    :disable-delete="disableDelete"
+    @add="emit('add')"
+    @delete="emit('delete')"
+    @refresh="emit('refresh')"
+  >
+    <DataTable
+      ref="dataTableRef"
+      v-bind="$attrs"
+      :items="items"
+      :scheme="scheme"
+      :main-column="mainColumn"
+      :search="search"
+      :page="currentPage"
+      :items-per-page="currentItemsPerPage"
+      :loading="loading"
+      :loading-text="loadingText"
+      :item-value="itemValue"
+      :selected-id="selectedId"
+      :density="density"
+      @update:page="handleUpdatePage"
+      @update:items-per-page="handleUpdateItemsPerPage"
+      @row-click="handleRowClick"
+      @update:visible-count="handleVisibleCount"
+    >
       <template #loading>
         <slot name="loading">
           <v-skeleton-loader type="table-row@5" />
         </slot>
       </template>
 
-      <!-- ============================================= -->
-      <!-- EMPTY STATE -->
-      <!-- ============================================= -->
-
       <template #no-data>
         <slot name="no-data">
           <div class="text-center pa-6">
-
             <v-icon size="32" color="grey">
               mdi-database-outline
             </v-icon>
@@ -312,32 +236,27 @@ function handleVisibleCount(count) {
               {{ errorMessage }}
             </div>
 
-            <v-btn v-if="error" size="small" color="primary" variant="text" class="mt-2" :loading="loading"
-              :disabled="loading" @click="emit('retry')">
+            <v-btn
+              v-if="error"
+              size="small"
+              color="primary"
+              variant="text"
+              class="mt-2"
+              :loading="loading"
+              :disabled="loading"
+              @click="emit('retry')"
+            >
               {{ retryText }}
             </v-btn>
-
           </div>
         </slot>
       </template>
 
-      <!-- ============================================= -->
-      <!-- FORWARD CUSTOM SLOTS -->
-      <!-- ============================================= -->
-
       <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">
         <slot :name="slotName" v-bind="slotProps || {}" />
       </template>
-
     </DataTable>
-
   </TablePanel>
-
-
-
-  <!-- ============================================= -->
-  <!-- NOTIFICATION -->
-  <!-- ============================================= -->
 
   <v-snackbar v-model="snackbar" :color="snackbarColor" location="bottom right" :timeout="4000">
     {{ snackbarMessage }}
@@ -348,5 +267,4 @@ function handleVisibleCount(count) {
       </v-btn>
     </template>
   </v-snackbar>
-
 </template>
