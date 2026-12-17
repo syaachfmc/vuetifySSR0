@@ -17,48 +17,75 @@ const emit = defineEmits(['update:search', 'add', 'delete', 'refresh', 'export']
 <template>
   <div class="table-toolbar">
     <div class="d-flex align-center ga-1 flex-wrap">
-      <v-btn
-        v-if="showAdd"
-        size="x-small"
-        color="primary"
-        variant="flat"
-        prepend-icon="mdi-plus"
-        class="text-none"
-        @click="emit('add')"
-      >
-        Add
-      </v-btn>
 
-      <v-btn
-        v-if="showDelete"
-        size="x-small"
-        color="error"
-        variant="tonal"
-        prepend-icon="mdi-delete-outline"
-        class="text-none"
-        :disabled="disableDelete"
-        @click="emit('delete')"
-      >
-        Delete
-      </v-btn>
+  <!-- Add -->
+  <v-tooltip text="Add New Data" location="top">
+      <template #activator="{ props }">
+        <v-btn
+          v-if="showAdd"
+          v-bind="props"
+          size="x-small"
+          color="primary"
+          variant="tonal"           
+          class="text-none"
+          @click="emit('add')"
+        >
+        <v-icon icon="mdi-database-plus-outline" size="20" />
+        </v-btn>  
+      </template>
+    </v-tooltip>
 
+    <!-- Delete -->
+    <v-tooltip text="Delete Selected Data" location="top">
+      <template #activator="{ props }">
+        <v-btn
+          v-if="showDelete"
+          v-bind="props"
+          size="xx-small"
+          color="error"
+          variant="tonal"           
+          class="text-none"
+          :disabled="disableDelete"
+          @click="emit('delete')"
+          >
+        <v-icon icon="mdi-delete-outline" size="20" />
+        </v-btn>  
+      </template>
+    </v-tooltip>
+
+         
+    <!-- Refresh -->
+    <v-tooltip text="Reload this table" location="top">
+      <template #activator="{ props }">
       <v-btn
         v-if="showRefresh"
+        v-bind="props"
         size="x-small"
-        variant="text"
-        icon="mdi-refresh"
+        color="primary"
+        variant="tonal"        
         title="Refresh Data"
         @click="emit('refresh')"
-      />
+        >
+        <v-icon icon="mdi-refresh" size="20" />
+        </v-btn>  
+    </template>
+    </v-tooltip>
 
+    <!-- Export -->
+    <v-tooltip text="Export Data" location="top">
+      <template #activator="{ props }">    
       <v-btn
         v-if="showExport"
+        v-bind="props"
+        color="primary"        
         size="x-small"
-        variant="text"
-        icon="mdi-file-export-outline"
-        title="Export CSV"
+        variant="tonal"    
         @click="emit('export')"
-      />
+        >
+        <v-icon icon="mdi-file-export-outline" size="20" />
+        </v-btn> 
+    </template>
+  </v-tooltip>      
 
       <slot name="actions" />
     </div>
@@ -68,7 +95,7 @@ const emit = defineEmits(['update:search', 'add', 'delete', 'refresh', 'export']
         :model-value="search"
         density="compact"
         variant="outlined"
-        placeholder="Cari data..."
+        placeholder="Search data..."
         prepend-inner-icon="mdi-magnify"
         hide-details
         clearable

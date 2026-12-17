@@ -299,22 +299,7 @@ function showSnackbar(message, color = 'success') {
             @reset-split="resetSplit"
           />
 
-          <!-- LEFT TABLE B -->
-          <div
-            :style="leftPaneStyle"
-            class="pane-wrapper"
-          >
-            <Table_Shipment ref="tableShipmentBRef" />
-          </div>
-
-          <!-- RESIZABLE SPLITTER -->
-          <ResizableSplitter
-            :is-dragging="isDragging"
-            @start-resize="startResize"
-            @reset-split="resetSplit"
-          />          
-
-          <!-- RIGHT TABLE / ACTIVE TAB -->
+          <!--  ACTIVE TAB -->
           <div
             :style="rightPaneStyle"
             class="pane-wrapper"
