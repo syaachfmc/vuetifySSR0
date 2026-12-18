@@ -42,8 +42,10 @@ export const shipments_tableConfig = {
   }
 }
 
-export const shipments_scheme = [
-  {
+export const shipments_scheme =
+
+  [
+    {
       fieldID: 'id',
       fieldTitle: 'id',
       fieldDescription: 'id',
@@ -58,8 +60,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ProjectID',
       fieldTitle: 'ProjectID',
       fieldDescription: 'ProjectID',
@@ -74,8 +76,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'ProjectID.ProjectID',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ShipmentNo',
       fieldTitle: 'Shipment No',
       fieldDescription: 'Nomor unik shipment.',
@@ -90,8 +92,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'Shipments.ShipmentNo',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'MasterRef',
       fieldTitle: 'Master Ref',
       fieldDescription: 'Nomor referensi utama atau induk yang mengelompokkan beberapa pengiriman barang.',
@@ -106,8 +108,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'Shipments.MasterRef',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'CombinedShipmentCode',
       fieldTitle: 'Combined Shipment Code',
       fieldDescription: 'Kode gabungan untuk mengelompokkan beberapa pengiriman kargo dalam satu pengangkutan.',
@@ -122,8 +124,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'Shipments.CombinedShipmentCode',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'SIDate',
       fieldTitle: 'SI Date',
       fieldDescription: 'Tanggal pengajuan atau penerbitan Shipping Instruction (SI).',
@@ -138,8 +140,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ShipmentDescription',
       fieldTitle: 'Shipment Description',
       fieldDescription: 'Deskripsi atau uraian detailmengenai kargo atau barang yang dikirimkan.',
@@ -154,8 +156,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'Shipments.ShipmentDescription',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ShipmentType',
       fieldTitle: 'Shipment Type',
       fieldDescription: 'Jenis atau moda pengiriman cargo yang digunakan (misalnya FCL, LCL, Air Freight, atau Sea Freight).',
@@ -170,8 +172,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'GlobalDropdowns.ShipmentType',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ShipmentArrangedBy',
       fieldTitle: 'Shipment Arranged By',
       fieldDescription: 'Pihak atau entitas yang mengatur dan mengurus proses pengiriman kargo.',
@@ -186,8 +188,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'GlobalDropdowns.ShipmentArrangedBy',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'PONo',
       fieldTitle: 'PO No',
       fieldDescription: 'Nomor Purchase Order (PO) yang berhubungan dengan pengiriman cargo.',
@@ -202,8 +204,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'PO.PONo',
       foreignKey: 'PO.PONo',
-  },
-  {
+    },
+    {
       fieldID: 'POAddendum',
       fieldTitle: 'PO Addendum',
       fieldDescription: 'PO Addendum',
@@ -218,8 +220,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'PO.POAddendum',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ShipperName',
       fieldTitle: 'Shipper Name',
       fieldDescription: 'Nama pihak atau perusahaan pengirim barang (cargo).',
@@ -234,8 +236,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'Companies.CompanyName',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ShipperAddress',
       fieldTitle: 'Shipper Address',
       fieldDescription: 'Alamat lengkap dari pihak pengirim cargo atau barang.',
@@ -250,8 +252,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: 'Companies.CompanyAddress',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ConsigneeName',
       fieldTitle: 'Consignee Name',
       fieldDescription: 'Nama perusahaan atau pihak penerima barang yang tercantum dalam dokumen pengiriman.',
@@ -266,8 +268,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ConsigneeAddress',
       fieldTitle: 'Consignee Address',
       fieldDescription: 'Alamat lengkap penerima barang (consignee).',
@@ -282,8 +284,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'NotifyParty1Name',
       fieldTitle: 'Notify Party 1 Name',
       fieldDescription: 'Nama pihak pertama yang harus diberitahu saat kargo tiba di tujuan.',
@@ -298,8 +300,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'NotifyParty1Address',
       fieldTitle: 'Notify Party 1 Address',
       fieldDescription: 'Alamat lengkap dari pihak pertama yang harus diberitahu ketika barang/kargo telah tiba di pelabuhan atau lokasi tujuan.',
@@ -314,8 +316,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'NotifyParty2Name',
       fieldTitle: 'Notify Party 2 Name',
       fieldDescription: 'Nama pihak kedua yang harus diberitahu saat kargo atau pengiriman tiba di tujuan.',
@@ -330,8 +332,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'NotifyParty2Address',
       fieldTitle: 'Notify Party 2 Address',
       fieldDescription: 'Alamat dari pihak kedua yang diberitahu saat barang atau cargo tiba di tujuan.',
@@ -346,8 +348,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ForwarderName',
       fieldTitle: 'Forwarder Name',
       fieldDescription: 'Nama perusahaan atau agen freight forwarder yang menangani pengiriman cargo.',
@@ -362,8 +364,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ForwarderAddress',
       fieldTitle: 'Forwarder Address',
       fieldDescription: 'Alamat lengkap perusahaan freight forwarder yang menangani pengiriman.',
@@ -378,8 +380,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ForwardersAgentName',
       fieldTitle: 'Forwarder\'s Agent Name',
       fieldDescription: 'Nama agen atau perwakilan dari perusahaan freight forwarder.',
@@ -394,8 +396,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ForwardersAgentAddress',
       fieldTitle: 'Forwarder\'s Agent Address',
       fieldDescription: 'Alamat lengkap agen atau perwakilan dari agen pengiriman (forwarder).',
@@ -410,8 +412,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ForwardersAgentEmail',
       fieldTitle: 'Forwarder\'s Agent E-mail',
       fieldDescription: 'Alamat email kontak person dari agen freight forwarder.',
@@ -426,8 +428,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ForwardersAgentPhone',
       fieldTitle: 'Forwarder\'s Agent Phone',
       fieldDescription: 'Nomor telepon agen atau perwakilan dari perusahaan forwarder.',
@@ -442,8 +444,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'DeliveryTermCountryName',
       fieldTitle: 'Delivery Term Country Name',
       fieldDescription: 'Nama negara tempat ketentuan penyerahan barang (incoterms) berlaku.',
@@ -458,8 +460,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'ShipmentMode',
       fieldTitle: 'Shipment Mode',
       fieldDescription: 'Metode atau jalur transportasi yang digunakan untuk pengiriman kargo (seperti Laut, Udara, atau Darat).',
@@ -474,8 +476,8 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
+    },
+    {
       fieldID: 'PortofLoading',
       fieldTitle: 'Port of Loading',
       fieldDescription: 'Pelabuhan asal tempat kargo atau barang dimuat ke dalam moda transportasi.',
@@ -490,9 +492,9 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-  {
-      fieldID: 'PackingListFile',
+    },
+    {
+      fieldID: 'Files',
       fieldTitle: 'Files',
       fieldDescription: 'Kumpulan berkas atau dokumen pendukung terkait pengiriman cargo.',
       fieldType: 'string',
@@ -506,5 +508,82 @@ export const shipments_scheme = [
       inputDefaultWidth: '',
       dropdownSource: '',
       foreignKey: '',
-  },
-];
+    },
+  ];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
