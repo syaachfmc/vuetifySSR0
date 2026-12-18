@@ -219,16 +219,16 @@ function handleRowClick(event, payload) {
 
 async function handleRefreshShipment() {
   try {
-    notifyInfo('Refreshing data shipment...')
+    notifyInfo('Refreshing ' + shipments_sheetConfig.sheetName + '...')
 
     await shipments_fetchData()
 
-    notifySuccess('Data shipment berhasil diperbarui.')
+    notifySuccess(shipments_sheetConfig.sheetName+' berhasil diperbarui.')
   } catch (error) {
     console.error('Failed to refresh shipments:', error)
 
     notifyError(
-      `Gagal memperbarui data shipment: ${error.message}`
+      `Gagal memperbarui '+shipments_sheetConfig.sheetName+': ${error.message}`
     )
   }
 }
@@ -252,7 +252,7 @@ defineExpose({
       :loading="shipments_loading"
       :loading-text="shipments_tableConfig.loadingText"
       :error="shipments_error"
-      empty-text="Tidak ada data shipment"
+      empty-text="Tidak ada " + shipments_sheetConfig.sheetName
       retry-text="Coba Lagi"
       :title="shipments_tableConfig.title"
       :subtitle="shipments_tableConfig.subtitle"

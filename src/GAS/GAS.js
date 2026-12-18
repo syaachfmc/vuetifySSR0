@@ -19,22 +19,18 @@ function getData(ProjectID, GsheetID, sheetName) {
     return [];
   }
 
-  // HEADER ROW 1
   const headers = sheet
     .getRange(1, 1, 1, lastCol)
     .getValues()[0]
     .map(h => String(h).trim());
 
-  // CARI KOLOM ProjectID
   const projectColIndex = headers.indexOf('ProjectID');
-
   if (projectColIndex === -1) {
     throw new Error(
       `Kolom "ProjectID" tidak ditemukan di sheet "${sheetName}"`
     );
   }
 
-  // AMBIL DATA MULAI ROW 2
   const values = sheet
     .getRange(2, 1, lastRow - 1, lastCol)
     .getValues();
@@ -51,7 +47,6 @@ function getData(ProjectID, GsheetID, sheetName) {
     );
   }
 
-  // FILTER BERDASARKAN ProjectID
   return values
     .filter(row => {
       const rowProjectID = String(
@@ -89,16 +84,11 @@ function doGet(e) {
     const GsheetID = e.parameter.GsheetID;
     const sheetName = e.parameter.sheetName;
 
-    const data = getData(
-      ProjectID,
-      GsheetID,
-      sheetName
-    );
+    const data = getData(ProjectID, GsheetID, sheetName);
 
     return ContentService
       .createTextOutput(JSON.stringify(data))
       .setMimeType(ContentService.MimeType.JSON);
-
   } catch (error) {
     return ContentService
       .createTextOutput(JSON.stringify({
@@ -110,10 +100,15 @@ function doGet(e) {
 }
 
 function addData(payload = {}) {
-  const ProjectID = payload.ProjectID;
-  const GsheetID = payload.GsheetID;
-  const sheetName = payload.sheetName;
+  const ProjectID = String(payload.ProjectID ?? "").trim();
+  const GsheetID = String(payload.GsheetID ?? "").trim();
+  const sheetName = String(payload.sheetName ?? "").trim();
   const rowData = payload.data;
+  const skipSet = new Set(
+    (Array.isArray(payload.skipColumns) ? payload.skipColumns : [])
+      .map(col => String(col).trim())
+      .filter(Boolean)
+  );
 
   if (!ProjectID || !GsheetID || !sheetName) {
     throw new Error(
@@ -153,20 +148,18 @@ function addData(payload = {}) {
       );
     }
 
-    // Pastikan ProjectID selalu sinkron dengan request
     const normalizedRecord = {
       ...rowData,
-      ProjectID: String(ProjectID).trim()
+      ProjectID
     };
 
-    // Susun array sesuai urutan header di Row 1
     const newRow = headers.map(header => {
       if (!header) return "";
+      if (header !== "id" && skipSet.has(header)) return "";
       const val = normalizedRecord[header];
       return val === undefined || val === null ? "" : val;
     });
 
-    // Pastikan kolom pertama (biasanya id) tidak kosong agar lolos filter getData
     if (String(newRow[0] ?? "").trim() === "") {
       throw new Error("Nilai pada kolom pertama (id) tidak boleh kosong");
     }
@@ -176,6 +169,126 @@ function addData(payload = {}) {
     return {
       success: true,
       message: "Data berhasil ditambahkan",
+      record: normalizedRecord
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateData(payload = {}) {
+  const ProjectID = String(payload.ProjectID ?? "").trim();
+  const GsheetID = String(payload.GsheetID ?? "").trim();
+  const sheetName = String(payload.sheetName ?? "").trim();
+  const idColumn = String(payload.idColumn ?? "id").trim() || "id";
+  const rowData = payload.data;
+  const rowId = String(payload.id ?? rowData?.[idColumn] ?? "").trim();
+  const skipSet = new Set(
+    (Array.isArray(payload.skipColumns) ? payload.skipColumns : [])
+      .map(col => String(col).trim())
+      .filter(Boolean)
+  );
+
+  if (!ProjectID || !GsheetID || !sheetName) {
+    throw new Error(
+      "ProjectID, GsheetID dan sheetName wajib disediakan"
+    );
+  }
+
+  if (!rowId) {
+    throw new Error(`Nilai "${idColumn}" wajib disediakan untuk updateData`);
+  }
+
+  if (!rowData || typeof rowData !== "object" || Array.isArray(rowData)) {
+    throw new Error("data wajib berupa object");
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+    const ss = SpreadsheetApp.openById(GsheetID);
+    const sheet = ss.getSheetByName(sheetName);
+
+    if (!sheet) {
+      throw new Error(`Sheet "${sheetName}" tidak ditemukan`);
+    }
+
+    const lastRow = sheet.getLastRow();
+    const lastCol = sheet.getLastColumn();
+
+    if (lastRow < 2 || lastCol < 1) {
+      throw new Error("Data tidak ditemukan di sheet");
+    }
+
+    const headers = sheet
+      .getRange(1, 1, 1, lastCol)
+      .getValues()[0]
+      .map(h => String(h).trim());
+
+    const projectColIndex = headers.indexOf("ProjectID");
+    if (projectColIndex === -1) {
+      throw new Error(
+        `Kolom "ProjectID" tidak ditemukan di sheet "${sheetName}"`
+      );
+    }
+
+    const idColIndex = headers.indexOf(idColumn);
+    if (idColIndex === -1) {
+      throw new Error(
+        `Kolom "${idColumn}" tidak ditemukan di sheet "${sheetName}"`
+      );
+    }
+
+    const values = sheet
+      .getRange(2, 1, lastRow - 1, lastCol)
+      .getValues();
+
+    let targetRowIndex = -1;
+
+    for (let i = 0; i < values.length; i++) {
+      const rowProjectId = String(values[i][projectColIndex] ?? "").trim();
+      const currentId = String(values[i][idColIndex] ?? "").trim();
+
+      if (rowProjectId === ProjectID && currentId === rowId) {
+        targetRowIndex = i;
+        break;
+      }
+    }
+
+    if (targetRowIndex === -1) {
+      throw new Error(
+        `Row dengan ${idColumn}="${rowId}" untuk ProjectID="${ProjectID}" tidak ditemukan`
+      );
+    }
+
+    const existingRow = values[targetRowIndex];
+    const normalizedRecord = {
+      ...rowData,
+      ProjectID,
+      [idColumn]: rowId
+    };
+
+    const updatedRow = headers.map((header, colIdx) => {
+      if (!header) return existingRow[colIdx];
+      if (header !== idColumn && skipSet.has(header)) {
+        return existingRow[colIdx];
+      }
+      if (!Object.prototype.hasOwnProperty.call(normalizedRecord, header)) {
+        return existingRow[colIdx];
+      }
+      const val = normalizedRecord[header];
+      return val === undefined || val === null ? "" : val;
+    });
+
+    const targetRowNumber = targetRowIndex + 2;
+    sheet.getRange(targetRowNumber, 1, 1, lastCol).setValues([updatedRow]);
+
+    return {
+      success: true,
+      message: "Data berhasil diperbarui",
+      updatedId: rowId,
+      updatedRow: targetRowNumber,
       record: normalizedRecord
     };
   } finally {
@@ -248,7 +361,7 @@ function deleteData(payload = {}) {
       const currentId = String(values[i][idColIndex] ?? "").trim();
 
       if (rowProjectId === ProjectID && currentId === rowId) {
-        targetRowNumber = i + 2; // +2 karena data mulai dari row 2
+        targetRowNumber = i + 2;
         break;
       }
     }
@@ -294,9 +407,18 @@ function doPost(e) {
         idColumn: body.idColumn ?? "id",
         data: body.data
       });
+    } else if (action === "update") {
+      result = updateData({
+        ...commonPayload,
+        id: body.id ?? body.data?.id,
+        idColumn: body.idColumn ?? "id",
+        skipColumns: body.skipColumns ?? [],
+        data: body.data ?? body
+      });
     } else {
       result = addData({
         ...commonPayload,
+        skipColumns: body.skipColumns ?? [],
         data: body.data ?? body
       });
     }

@@ -1,11 +1,20 @@
-﻿<!-- File Name :  -->
+﻿<!-- File Name : ./tabs/Tab01X.vue -->
 
 <script setup>
 import { computed, watch, ref } from 'vue'
 import { useAppStore } from '../stores/appStore.js'
+import { activeProjectID } from '../config/projectConfig.js'
+import { updateData } from '../dataSource/dataFactory.js'
 import FormContainer from '../components/form/FormContainer.vue'
-import { shipments_scheme } from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
-
+import {
+  shipments_scheme,
+  shipments_sheetConfig,
+  shipments_fetchData
+} from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
+import {
+  getFormulatedFieldIds,
+  stripFormulatedFields
+} from '../utils/schemeHelpers.js'
 
 // =====================================================
 // STORE
@@ -13,6 +22,12 @@ import { shipments_scheme } from '../components/table/table_templates/Table_Ship
 
 const store = useAppStore()
 const formData = ref({})
+const isSaving = ref(false)
+
+const formulatedFieldIds = computed(() =>
+  getFormulatedFieldIds(shipments_scheme)
+)
+
 watch(
   () => store.selectedShipment,
   (row) => {
@@ -21,17 +36,16 @@ watch(
   { immediate: true }
 )
 
-
 // =====================================================
 // SHIPMENT TAB GRID CONFIGURATION
 // =====================================================
 
 const tab_shipmentLayout = [
-['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
-['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
-['', 'PONo', '', 'POAddendum'],
-['', '', 'ShipmentArrangedBy', ''],
-['PackingListFile', 'PONo', '', '']
+  ['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
+  ['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
+  ['', 'PONo', '', 'POAddendum'],
+  ['', '', 'ShipmentArrangedBy', ''],
+  ['PackingListFile', '', '', '']
 ]
 
 // =====================================================
@@ -40,15 +54,51 @@ const tab_shipmentLayout = [
 
 const selectedShipment = computed(() => store.selectedShipment)
 
-
 // =====================================================
 // HANDLER FUNCTIONS
 // =====================================================
 
-function handleSaveForm() {
-  if (!formData.value?.id) return
+async function handleSaveForm() {
+  const rowId = formData.value?.id
+  if (!rowId || isSaving.value) return
 
-  store.updateShipment(formData.value)
+  isSaving.value = true
+
+  try {
+    const cleanPayload = stripFormulatedFields(
+      formData.value,
+      shipments_scheme
+    )
+
+    await updateData({
+      GsheetID: shipments_sheetConfig.GsheetID,
+      sheetName: shipments_sheetConfig.sheetName,
+      ProjectID: activeProjectID.value,
+      id: rowId,
+      idColumn: 'id',
+      skipColumns: formulatedFieldIds.value,
+      data: cleanPayload
+    })
+
+    store.updateShipment({
+      ...(store.selectedShipment || {}),
+      ...cleanPayload,
+      id: rowId
+    })
+
+    // Refresh dari Sheet biar hasil ARRAYFORMULA ikut sinkron di tabel
+    // Di Tab01X.vue — dalam handleSaveForm()
+    await shipments_fetchData({
+      ProjectID: activeProjectID.value,
+      silent: false,
+      activityLabel: 'Sync formula setelah Apply Changes'
+    })
+
+  } catch (error) {
+    console.error('Failed to update shipment:', error)
+  } finally {
+    isSaving.value = false
+  }
 }
 
 function handleResetForm() {
@@ -58,20 +108,13 @@ function handleResetForm() {
     }
   }
 }
-
 </script>
 
 <template>
   <div class="tab-shipment">
-    <FormContainer 
-    v-if="selectedShipment" 
-    v-model="formData" 
-    :title="`Edit Shipment: ${formData.id || '-'}`"
-    :fields="shipments_scheme" 
-    :layout="tab_shipmentLayout" 
-    :disabled="false" 
-    @save="handleSaveForm"
-    @revert="handleResetForm" />
+    <FormContainer v-if="selectedShipment" v-model="formData" :title="`Edit Shipment: ${formData.id || '-'}`"
+      :fields="shipments_scheme" :layout="tab_shipmentLayout" :disabled="false" :saving="isSaving"
+      @save="handleSaveForm" @revert="handleResetForm" />
 
     <div v-else class="empty-state">
       <span>

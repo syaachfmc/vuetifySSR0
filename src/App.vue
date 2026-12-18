@@ -314,7 +314,7 @@ function showSnackbar(message, color = 'success') {
 
     <!-- GLOBAL GAS ACTIVITY POPUP -->
     <GasActivityDialog />
- m
+ 
 
   </v-app>
 </template>

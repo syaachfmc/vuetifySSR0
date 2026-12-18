@@ -25,6 +25,8 @@ const emit = defineEmits(['update:modelValue'])
 // FIELD CONFIGURATION
 // =====================================================
 
+const isFormulated = computed(() => Boolean(props.field.formulated))
+
 const inputType = computed(() => {
   return props.field.inputComponent || 'text'
 })
@@ -34,19 +36,20 @@ const inputLabel = computed(() => {
 })
 
 const inputReadonly = computed(() => {
-  return props.field.inputReadOnly || false
+  return Boolean(props.field.inputReadOnly) || isFormulated.value
 })
 
 const inputDisabled = computed(() => {
-  return props.field.disabled || false
+  return Boolean(props.field.disabled)
 })
 
 const inputBold = computed(() => {
-  return props.field.inputBold || false
+  return Boolean(props.field.inputBold)
 })
 
 const inputClass = computed(() => ({
-  'input-bold': inputBold.value
+  'input-bold': inputBold.value,
+  'formulated-field': isFormulated.value
 }))
 
 // =====================================================
@@ -54,6 +57,7 @@ const inputClass = computed(() => ({
 // =====================================================
 
 function updateValue(value) {
+  if (isFormulated.value) return
   emit('update:modelValue', value)
 }
 </script>
@@ -67,13 +71,13 @@ function updateValue(value) {
     :type="inputType === 'number' ? 'number' : 'text'"
     :readonly="inputReadonly"
     :disabled="inputDisabled"
-    :class="[inputClass, 'italic-hint']"    
-    :hint="field.fieldDescription"
-    :persistent-hint="false"
+    :class="[inputClass, 'italic-hint']"
+    :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
+    :persistent-hint="isFormulated"
     density="compact"
     variant="underlined"
     hide-details="auto"
-    clearable 
+    :clearable="!inputReadonly"
     @update:model-value="updateValue"
   />
 
@@ -85,12 +89,12 @@ function updateValue(value) {
     :readonly="inputReadonly"
     :disabled="inputDisabled"
     :class="[inputClass, 'italic-hint']"
-    :hint="field.fieldDescription"
-    :persistent-hint="false" 
+    :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
+    :persistent-hint="isFormulated"
     density="compact"
     variant="underlined"
     hide-details="auto"
-    clearable 
+    :clearable="!inputReadonly"
     @update:model-value="updateValue"
   />
 
@@ -106,7 +110,7 @@ function updateValue(value) {
     density="compact"
     variant="outlined"
     hide-details="auto"
-    clearable 
+    :clearable="!inputReadonly"
     @update:model-value="updateValue"
   />
 
@@ -122,7 +126,7 @@ function updateValue(value) {
     density="compact"
     variant="outlined"
     hide-details="auto"
-    clearable 
+    :clearable="!inputReadonly"
     @update:model-value="updateValue"
   />
 
@@ -134,12 +138,13 @@ function updateValue(value) {
     :readonly="inputReadonly"
     :disabled="inputDisabled"
     :class="[inputClass, 'italic-hint']"
-    :hint="field.fieldDescription"
+    :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
+    :persistent-hint="isFormulated"
     :rows="2"
     density="compact"
     variant="outlined"
     hide-details="auto"
-    clearable 
+    :clearable="!inputReadonly"
     @update:model-value="updateValue"
   />
 
@@ -149,7 +154,7 @@ function updateValue(value) {
     :model-value="Boolean(modelValue)"
     :label="inputLabel"
     :readonly="inputReadonly"
-    :disabled="inputDisabled"
+    :disabled="inputDisabled || isFormulated"
     color="primary"
     density="compact"
     hide-details
@@ -162,7 +167,7 @@ function updateValue(value) {
     :model-value="Boolean(modelValue)"
     :label="inputLabel"
     :readonly="inputReadonly"
-    :disabled="inputDisabled"
+    :disabled="inputDisabled || isFormulated"
     color="primary"
     density="compact"
     hide-details
@@ -180,7 +185,13 @@ function updateValue(value) {
     density="compact"
     variant="outlined"
     hide-details="auto"
-    clearable 
+    :clearable="!inputReadonly"
     @update:model-value="updateValue"
   />
 </template>
+
+<style scoped>
+.formulated-field :deep(.v-field) {
+  background-color: #f8fafc;
+}
+</style>

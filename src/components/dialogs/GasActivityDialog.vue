@@ -1,7 +1,7 @@
 <!-- File Name : ./components/dialogs/GasActivityDialog.vue -->
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useGasActivity } from '../../stores/gasActivityStore.js'
 
 const {
@@ -10,8 +10,15 @@ const {
   activeList,
   runningCount,
   hasError,
+  hasRetryableError,
+  cancelActivity,
+  retryActivity,
+  retryAllFailedActivities,
   closeActivityDialog
 } = useGasActivity()
+
+const retryingIds = ref(new Set())
+const isRetryingAll = ref(false)
 
 const headerTitle = computed(() => {
   if (isActive.value) {
@@ -43,12 +50,37 @@ function getStatusColor(status) {
   if (status === 'error') return 'error'
   return 'success'
 }
+
+async function handleRetryItem(item) {
+  if (!item?.id || typeof item.retryFn !== 'function') return
+
+  const next = new Set(retryingIds.value)
+  next.add(item.id)
+  retryingIds.value = next
+
+  try {
+    await retryActivity(item.id)
+  } finally {
+    const after = new Set(retryingIds.value)
+    after.delete(item.id)
+    retryingIds.value = after
+  }
+}
+
+async function handleRetryAll() {
+  isRetryingAll.value = true
+  try {
+    await retryAllFailedActivities()
+  } finally {
+    isRetryingAll.value = false
+  }
+}
 </script>
 
 <template>
   <v-dialog
     :model-value="isDialogVisible"
-    max-width="480"
+    max-width="520"
     persistent
     scrim="rgba(15, 23, 42, 0.45)"
   >
@@ -63,28 +95,40 @@ function getStatusColor(status) {
 
       <v-card-text class="pa-5">
         <!-- Header Status -->
-        <div class="d-flex align-center ga-3 mb-4">
-          <div class="icon-wrapper" :class="`bg-${headerColor}-lighten-5`">
-            <v-icon
-              :icon="headerIcon"
-              :color="headerColor"
-              size="28"
-              :class="{ 'pulse-animation': isActive }"
-            />
+        <div class="d-flex align-center justify-space-between ga-2 mb-4">
+          <div class="d-flex align-center ga-3 overflow-hidden">
+            <div class="icon-wrapper" :class="`bg-${headerColor}-lighten-5`">
+              <v-icon
+                :icon="headerIcon"
+                :color="headerColor"
+                size="28"
+                :class="{ 'pulse-animation': isActive }"
+              />
+            </div>
+
+            <div class="overflow-hidden">
+              <div class="text-subtitle-1 font-weight-bold text-truncate">
+                {{ headerTitle }}
+              </div>
+              <div class="text-caption text-medium-emphasis">
+                {{
+                  isActive
+                    ? 'Mohon tunggu sebentar, atau klik Cancel/Tutup jika nyangkut.'
+                    : hasError
+                      ? 'Ada permintaan yang gagal. Kamu bisa Retry manual atau Tutup.'
+                      : 'Semua permintaan ke Google Apps Script telah selesai.'
+                }}
+              </div>
+            </div>
           </div>
 
-          <div class="overflow-hidden">
-            <div class="text-subtitle-1 font-weight-bold text-truncate">
-              {{ headerTitle }}
-            </div>
-            <div class="text-caption text-medium-emphasis">
-              {{
-                isActive
-                  ? 'Mohon tunggu sebentar, jangan tutup halaman ini.'
-                  : 'Semua permintaan ke Google Apps Script telah selesai.'
-              }}
-            </div>
-          </div>
+          <v-btn
+            icon="mdi-close"
+            size="x-small"
+            variant="text"
+            color="secondary"
+            @click="closeActivityDialog"
+          />
         </div>
 
         <!-- Activity List -->
@@ -107,14 +151,25 @@ function getStatusColor(status) {
                 <span class="text-body-2 font-weight-medium text-truncate">
                   {{ item.label }}
                 </span>
-                <v-chip
-                  size="x-small"
-                  :color="item.method === 'POST' ? 'warning' : 'info'"
-                  variant="tonal"
-                  class="flex-shrink-0"
-                >
-                  {{ item.method }}
-                </v-chip>
+
+                <div class="d-flex align-center ga-1 flex-shrink-0">
+                  <v-chip
+                    v-if="item.maxRetries > 0 && (item.attempt > 0 || item.isRetrying)"
+                    size="x-small"
+                    :color="item.isRetrying ? 'warning' : 'secondary'"
+                    variant="tonal"
+                  >
+                    Retry {{ item.attempt }}/{{ item.maxRetries }}
+                  </v-chip>
+
+                  <v-chip
+                    size="x-small"
+                    :color="item.method === 'POST' ? 'warning' : 'info'"
+                    variant="tonal"
+                  >
+                    {{ item.method }}
+                  </v-chip>
+                </div>
               </div>
 
               <div v-if="item.detail" class="text-caption text-medium-emphasis text-break">
@@ -122,25 +177,71 @@ function getStatusColor(status) {
               </div>
 
               <div
-                v-if="item.message"
                 class="activity-message text-caption mt-1 text-break"
                 :class="item.status === 'error' ? 'text-error font-weight-medium' : 'text-success'"
               >
-                {{ item.message }}
+                {{ item.message || '\u00A0' }}
+              </div>
+
+              <!-- Tombol Cancel saat masih loading -->
+              <div
+                v-if="item.status === 'loading'"
+                class="d-flex justify-end mt-2"
+              >
+                <v-btn
+                  size="x-small"
+                  color="error"
+                  variant="text"
+                  prepend-icon="mdi-cancel"
+                  @click="cancelActivity(item.id)"
+                >
+                  Cancel
+                </v-btn>
+              </div>
+
+              <!-- Tombol Retry Manual per Item -->
+              <div
+                v-if="item.status === 'error' && typeof item.retryFn === 'function'"
+                class="d-flex justify-end mt-2"
+              >
+                <v-btn
+                  size="x-small"
+                  color="primary"
+                  variant="tonal"
+                  prepend-icon="mdi-refresh"
+                  :loading="retryingIds.has(item.id)"
+                  :disabled="isActive || isRetryingAll"
+                  @click="handleRetryItem(item)"
+                >
+                  Retry
+                </v-btn>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Manual Close Button jika ada error & proses sudah berhenti -->
-        <div v-if="!isActive && hasError" class="d-flex justify-end mt-4">
+        <!-- Footer Actions: selalu tampil kalau ada error atau proses nyangkut -->
+        <div v-if="hasError || isActive" class="d-flex justify-end ga-2 mt-4">
+          <v-btn
+            v-if="!isActive && hasRetryableError"
+            size="small"
+            color="primary"
+            variant="tonal"
+            prepend-icon="mdi-refresh"
+            :loading="isRetryingAll"
+            @click="handleRetryAll"
+          >
+            Retry Semua Gagal
+          </v-btn>
+
           <v-btn
             size="small"
             color="secondary"
             variant="tonal"
+            :disabled="isRetryingAll"
             @click="closeActivityDialog"
           >
-            Tutup
+            {{ isActive ? 'Tutup & Batalkan' : 'Tutup' }}
           </v-btn>
         </div>
       </v-card-text>
@@ -165,7 +266,7 @@ function getStatusColor(status) {
 }
 
 .activity-list {
-  max-height: 280px;
+  max-height: 300px;
   overflow-y: auto;
 }
 
@@ -177,6 +278,9 @@ function getStatusColor(status) {
 .activity-message {
   white-space: pre-line;
   line-height: 1.35;
+  min-height: calc(1.35em * 3);
+  max-height: calc(1.35em * 3);
+  overflow-y: auto;
 }
 
 .min-width-0 {

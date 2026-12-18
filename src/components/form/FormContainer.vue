@@ -1,6 +1,5 @@
 ﻿<!-- File Name : ./components/form/FormContainer.vue -->
 
-
 <script setup>
 import { computed } from 'vue'
 import UniversalInput from './UniversalInput.vue'
@@ -10,7 +9,6 @@ import UniversalInput from './UniversalInput.vue'
 // =====================================================
 
 const props = defineProps({
-
   title: {
     type: String,
     default: 'Detail Form'
@@ -28,14 +26,18 @@ const props = defineProps({
 
   layout: {
     type: Array,
-    required: false
+    default: () => []
   },
 
   disabled: {
     type: Boolean,
     default: false
-  }
+  },
 
+  saving: {
+    type: Boolean,
+    default: false
+  }
 })
 
 // =====================================================
@@ -53,13 +55,8 @@ const emit = defineEmits([
 // =====================================================
 
 const gridColumnCount = computed(() => {
-
-  if (!props.layout.length) return 1
-
-  return Math.max(
-    ...props.layout.map(row => row.length)
-  )
-
+  if (!props.layout?.length) return 1
+  return Math.max(...props.layout.map(row => row.length))
 })
 
 // =====================================================
@@ -67,72 +64,47 @@ const gridColumnCount = computed(() => {
 // =====================================================
 
 const gridItems = computed(() => {
-
   const fieldMap = new Map(
-    props.fields.map(field => [
-      field.fieldID,
-      field
-    ])
+    props.fields.map(field => [field.fieldID, field])
   )
 
   const items = []
 
-  props.layout.forEach((row, rowIndex) => {
-
+  ;(props.layout || []).forEach((row, rowIndex) => {
     let colIndex = 0
 
     while (colIndex < row.length) {
-
       const cell = row[colIndex]
 
-      // Blank cell / spacer
       if (!cell || cell === '#blank') {
-
         colIndex++
         continue
-
       }
 
-      // Calculate colspan
       let colspan = 1
-
       while (
         colIndex + colspan < row.length &&
         row[colIndex + colspan] === ''
       ) {
-
         colspan++
-
       }
 
-      // Find field from scheme
       const field = fieldMap.get(cell)
 
-      // Ignore missing and hidden fields
       if (field && !field.inputHidden) {
-
         items.push({
-
           field,
-
           row: rowIndex + 1,
-
           column: colIndex + 1,
-
           colspan
-
         })
-
       }
 
       colIndex += colspan
-
     }
-
   })
 
   return items
-
 })
 
 // =====================================================
@@ -140,42 +112,28 @@ const gridItems = computed(() => {
 // =====================================================
 
 function updateField(fieldID, value) {
+  const field = props.fields.find(f => f.fieldID === fieldID)
+  if (field?.formulated) return
 
   emit('update:modelValue', {
-
     ...props.modelValue,
-
     [fieldID]: value
-
   })
-
 }
-
 </script>
 
 <template>
-
   <section class="form-container">
-
     <!-- HEADER -->
     <div class="form-header">
-
       <div class="d-flex align-center ga-2">
-
-        <v-icon
-          icon="mdi-form-select"
-          size="18"
-          color="primary"
-        />
-
+        <v-icon icon="mdi-form-select" size="18" color="primary" />
         <span class="text-subtitle-2 font-weight-bold">
           {{ title }}
         </span>
-
       </div>
 
       <div class="d-flex align-center ga-2">
-
         <slot name="header-actions" />
 
         <v-btn
@@ -183,10 +141,10 @@ function updateField(fieldID, value) {
           variant="text"
           color="secondary"
           class="text-none"
-          :disabled="disabled"
+          :disabled="disabled || saving"
           @click="emit('revert')"
         >
-        Revert
+          Revert
         </v-btn>
 
         <v-btn
@@ -195,70 +153,52 @@ function updateField(fieldID, value) {
           color="primary"
           prepend-icon="mdi-content-save-outline"
           class="text-none"
-          :disabled="disabled"
+          :loading="saving"
+          :disabled="disabled || saving"
           @click="emit('save')"
         >
           Apply Changes
         </v-btn>
-
       </div>
-
     </div>
 
     <!-- CSS GRID -->
     <div
       class="form-grid"
       :style="{
-        gridTemplateColumns:
-          `repeat(${gridColumnCount}, minmax(0, 1fr))`
+        gridTemplateColumns: `repeat(${gridColumnCount}, minmax(0, 1fr))`
       }"
     >
-
       <div
         v-for="item in gridItems"
         :key="item.field.fieldID"
         class="form-grid-item"
         :style="{
-          gridColumn:
-            `${item.column} / span ${item.colspan}`,
-
+          gridColumn: `${item.column} / span ${item.colspan}`,
           gridRow: item.row,
-
-          maxWidth:
-            item.field.inputDefaultWidth || '100%'
+          maxWidth: item.field.inputDefaultWidth || '100%'
         }"
       >
-
         <UniversalInput
-          :model-value="
-            modelValue?.[item.field.fieldID]
-          "
+          :model-value="modelValue?.[item.field.fieldID]"
           :field="{
             ...item.field,
-            disabled:
-              disabled || item.field.disabled
+            disabled: disabled || saving || item.field.disabled
           }"
-          @update:model-value="
-            updateField(item.field.fieldID, $event)
-          "
+          @update:model-value="updateField(item.field.fieldID, $event)"
         />
-
       </div>
-
     </div>
-
   </section>
-
 </template>
 
 <style scoped>
-
 .form-container {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 20px 20px;
+  padding: 20px;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
@@ -284,5 +224,4 @@ function updateField(fieldID, value) {
   width: 100%;
   padding: 20px;
 }
-
 </style>
