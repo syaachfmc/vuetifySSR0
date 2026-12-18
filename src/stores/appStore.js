@@ -173,7 +173,7 @@ export const useAppStore = defineStore('appStore', () => {
 
   function updateShipment(updatedRow) {
     const index = shipments.value.findIndex(
-      item => item.id === updatedRow.id
+      item => String(item.id) === String(updatedRow.id)
     )
 
     if (index !== -1) {
@@ -187,16 +187,17 @@ export const useAppStore = defineStore('appStore', () => {
       return
     }
 
-    shipments.value.unshift(newRow)
+    shipments.value.push(newRow)
     selectedShipmentId.value = newRow.id
   }
 
   function deleteShipment(id) {
+    const targetId = String(id ?? '')
     shipments.value = shipments.value.filter(
-      item => item.id !== id
+      item => String(item.id) !== targetId
     )
 
-    if (selectedShipmentId.value === id) {
+    if (String(selectedShipmentId.value) === targetId) {
       selectedShipmentId.value =
         shipments.value[0]?.id ?? null
     }

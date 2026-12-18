@@ -2,6 +2,7 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
+import GasActivityDialog from './components/dialogs/GasActivityDialog.vue'
 
 // =====================================================
 // GLOBAL PROJECT CONFIG
@@ -253,19 +254,10 @@ function showSnackbar(message, color = 'success') {
       <!-- =========================================== -->
 
       <template #header>
-        <AppHeader
-          title="LOGISTICSS DATA WORKSPACE"
-          subtitle="Modular Multi-Table & Resizable Workspace"
-          v-model:projectID="projectID"
-          @update:projectID="handleProjectChange"
-        >
+        <AppHeader title="LOGISTICSS DATA WORKSPACE" subtitle="Modular Multi-Table & Resizable Workspace"
+          v-model:projectID="projectID" @update:projectID="handleProjectChange">
           <template #actions>
-            <v-chip
-              color="primary"
-              variant="tonal"
-              size="small"
-              prepend-icon="mdi-link-variant"
-            >
+            <v-chip color="primary" variant="tonal" size="small" prepend-icon="mdi-link-variant">
               Active Shipment:
               {{ store.selectedShipment?.['ShipmentNo'] ?? 'None' }}
             </v-chip>
@@ -279,78 +271,50 @@ function showSnackbar(message, color = 'success') {
 
       <div class="main-workspace">
 
-        <div
-          ref="containerRef"
-          class="split-tables-row"
-        >
+        <div ref="containerRef" class="split-tables-row">
 
           <!-- LEFT TABLE A -->
-          <div
-            :style="leftPaneStyle"
-            class="pane-wrapper"
-          >
+          <div :style="leftPaneStyle" class="pane-wrapper">
             <Table_Shipment ref="tableShipmentARef" />
           </div>
 
           <!-- RESIZABLE SPLITTER -->
-          <ResizableSplitter
-            :is-dragging="isDragging"
-            @start-resize="startResize"
-            @reset-split="resetSplit"
-          />
+          <ResizableSplitter :is-dragging="isDragging" @start-resize="startResize" @reset-split="resetSplit" />
 
-          <!--  ACTIVE TAB -->
-          <div
-            :style="rightPaneStyle"
-            class="pane-wrapper"
-          >
-            <KeepAlive>
-              <component
-                :is="activeTab?.component"
-                v-if="activeTab"
-                :key="activeTab.id"
-                v-bind="activeTab.props"
-              />
-            </KeepAlive>
+          <!-- RIGHT PANE: ACTIVE TAB + TAB NAVIGATION -->
+          <div :style="rightPaneStyle" class="pane-wrapper">
+            <div class="right-pane-column">
+              <div class="right-pane-content">
+                <KeepAlive>
+                  <component :is="activeTab?.component" v-if="activeTab" :key="activeTab.id" v-bind="activeTab.props" />
+                </KeepAlive>
+              </div>
+
+              <TabNavigation :tabs="tabs" :active-tab-id="activeTabId" @select-tab="setActiveTab"
+                @add-tab="handleAddDynamicTab" @remove-tab="removeTab" />
+            </div>
           </div>
 
         </div>
+
       </div>
-
-      <!-- =========================================== -->
-      <!-- FOOTER / TAB NAVIGATION -->
-      <!-- =========================================== -->
-
-      <template #footer>
-        <TabNavigation
-          :tabs="tabs"
-          :active-tab-id="activeTabId"
-          @select-tab="setActiveTab"
-          @add-tab="handleAddDynamicTab"
-          @remove-tab="removeTab"
-        />
-      </template>
 
     </MainContainer>
 
-    <v-snackbar
-      v-model="snackbar"
-      :color="snackbarColor"
-      :timeout="snackbarTimeout"
-      location="bottom right"
-      variant="elevated"
-    >
+    <v-snackbar v-model="snackbar" :color="snackbarColor" :timeout="snackbarTimeout" location="bottom right"
+      variant="elevated">
       {{ snackbarMessage }}
 
       <template #actions>
-        <v-btn
-          variant="text"
-          @click="snackbar = false"
-        >
+        <v-btn variant="text" @click="snackbar = false">
           Close
         </v-btn>
       </template>
     </v-snackbar>
+
+    <!-- GLOBAL GAS ACTIVITY POPUP -->
+    <GasActivityDialog />
+ m
 
   </v-app>
 </template>
@@ -371,6 +335,29 @@ function showSnackbar(message, color = 'success') {
   min-height: 0;
   min-width: 0;
   width: 100%;
+}
+
+.pane-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.right-pane-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.right-pane-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
 }
 
 @media (max-width: 768px) {

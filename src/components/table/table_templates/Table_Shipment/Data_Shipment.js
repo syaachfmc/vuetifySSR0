@@ -2,10 +2,12 @@
 
 import { createDataSource } from '../../../../dataSource/dataFactory.js'
 
+
+
 const shipments = createDataSource({
   initialData: [],
   GsheetID: '1MoKeEV6vak2LeuXTIysK-0lQl6k5orB7e84H_s4vs8s',
-  sheetName: '📑Data',
+  sheetName: '📑Shipment Data',
   useProjectID: true,
   validator: Array.isArray
 })
@@ -16,6 +18,12 @@ export const shipments_error = shipments.error
 export const shipments_fetchData = shipments.fetchData
 export const shipments_reset = shipments.reset
 export const shipments_cancel = shipments.cancel
+
+export const shipments_sheetConfig = {
+  GsheetID: shipments.GsheetID,
+  sheetName: shipments.sheetName,
+  useProjectID: shipments.useProjectID
+}
 
 export const shipments_tableConfig = {
   title: 'Master Shipments',
