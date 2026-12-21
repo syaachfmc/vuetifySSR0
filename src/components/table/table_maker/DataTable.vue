@@ -1,5 +1,6 @@
 ﻿<!-- File Name : ./components/table/table_maker/DataTable.vue -->
 
+
 <script setup>
 import { computed, ref, watch, nextTick, onBeforeUnmount, useSlots } from 'vue'
 
@@ -104,26 +105,46 @@ function setItemsPerPage(newLimit) {
 
 const normalizedQuery = computed(() => props.search?.trim().toLowerCase() ?? '')
 
-// Precompute searchable string per row saat `items` berubah (bukan saat `search` berubah)
+// =====================================================
+// SEARCH INDEX
+// Tidak bergantung pada tableHeaders agar tidak terjadi
+// ReferenceError: Cannot access 'tableHeaders' before initialization
+// =====================================================
+
 const indexedRows = computed(() => {
   const rows = props.items
-  if (!Array.isArray(rows) || rows.length === 0) return []
 
-  const keys =
-    tableHeaders.value.length > 0
-      ? tableHeaders.value.map(h => h.key)
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return []
+  }
+
+  // Ambil searchable keys langsung dari props.
+  // Prioritas: scheme -> headers -> keys dari row pertama.
+  const keys = props.scheme.length > 0
+    ? props.scheme
+        .filter(field => !field.tableHidden)
+        .map(field => field.fieldID)
+    : props.headers.length > 0
+      ? props.headers.map(header => header.key)
       : Object.keys(rows[0]?.raw ?? rows[0] ?? {})
 
   return rows.map(item => {
     const raw = item?.raw ?? item
     let haystack = ''
+
     for (let i = 0; i < keys.length; i++) {
       const val = raw?.[keys[i]]
+
       if (val != null) {
         haystack += ` ${String(val).toLowerCase()}`
       }
     }
-    return { item, raw, haystack }
+
+    return {
+      item,
+      raw,
+      haystack
+    }
   })
 })
 
@@ -161,7 +182,7 @@ const paginationRangeText = computed(() => {
 
   const start = (internalPage.value - 1) * effectiveItemsPerPage.value + 1
   const end = Math.min(total, internalPage.value * effectiveItemsPerPage.value)
-  return `${start}â€“${end} of ${total}`
+  return `${start}–${end} of ${total}`
 })
 
 watch(normalizedQuery, () => {

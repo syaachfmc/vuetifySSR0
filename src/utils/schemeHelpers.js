@@ -1,4 +1,5 @@
-// File Name : ./utils/schemeHelpers.js
+﻿// File Name : ./utils/schemeHelpers.js
+
 
 export function getFormulatedFieldIds(scheme = []) {
     if (!Array.isArray(scheme)) return []

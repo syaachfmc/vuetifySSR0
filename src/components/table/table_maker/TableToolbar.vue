@@ -1,5 +1,6 @@
 ﻿<!-- File Name : ./components/table/table_maker/TableToolbar.vue -->
 
+
 <script setup>
 defineProps({
   search: { type: String, default: '' },

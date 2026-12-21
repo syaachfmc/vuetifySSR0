@@ -1,5 +1,6 @@
 ﻿<!-- File Name : ./components/table/table_maker/GenericTable.vue -->
 
+
 <script setup>
 import { computed, useSlots, ref, watch, nextTick } from 'vue'
 

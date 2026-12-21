@@ -1,5 +1,5 @@
-﻿
-<!-- File Name : ./tabs/Tab02X.vue -->
+﻿<!-- File Name : ./tabs/Tab02X.vue -->
+
 
 <script setup>
 import { computed, watch, ref } from 'vue'
@@ -9,11 +9,16 @@ import { updateData } from '../dataSource/dataFactory.js'
 import TabHeader from '../components/layout/TabHeader.vue'
 import FormContainer from '../components/form/FormContainer.vue'
 
+import Table_RSR from '../components/table/table_templates/Table_RSR/Table_RSR.vue'
+import ResizableSplitter from '../components/layout/ResizableSplitter.vue'
+import { useResizable } from '../composables/useResizable.js'
+
+
 import {
-  shipments_scheme,
-  shipments_sheetConfig,
-  shipments_fetchData
-} from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
+  RSR_scheme,
+  RSR_sheetConfig,
+  RSR_fetchData
+} from '../components/table/table_templates/Table_RSR/Data_RSR.js'
 
 import {
   getFormulatedFieldIds,
@@ -33,6 +38,24 @@ const formData = ref({})
 const originalFormData = ref({})
 const isSaving = ref(false)
 
+
+// =====================================================
+// RESIZABLE
+// =====================================================
+
+const {
+  containerRef,
+  isDragging,
+  leftPaneStyle,
+  rightPaneStyle,
+  startResize,
+  resetSplit
+} = useResizable({
+  initialLeftPercent: 45,
+  minPercent: 20,
+  maxPercent: 75
+})
+
 // =====================================================
 // DIRTY STATE
 // =====================================================
@@ -48,7 +71,7 @@ const isFormDirty = computed(() => {
 // =====================================================
 
 const formulatedFieldIds = computed(() =>
-  getFormulatedFieldIds(shipments_scheme)
+  getFormulatedFieldIds(RSR_scheme)
 )
 
 // =====================================================
@@ -104,12 +127,12 @@ async function handleSaveForm() {
   try {
     const cleanPayload = stripFormulatedFields(
       formData.value,
-      shipments_scheme
+      RSR_scheme
     )
 
     await updateData({
-      GsheetID: shipments_sheetConfig.GsheetID,
-      sheetName: shipments_sheetConfig.sheetName,
+      GsheetID: RSR_sheetConfig.GsheetID,
+      sheetName: RSR_sheetConfig.sheetName,
       ProjectID: activeProjectID.value,
       id: rowId,
       idColumn: 'id',
@@ -124,7 +147,7 @@ async function handleSaveForm() {
     })
 
     // Refresh dari Sheet agar ARRAYFORMULA ikut sinkron.
-    await shipments_fetchData({
+    await RSR_fetchData({
       ProjectID: activeProjectID.value,
       silent: false,
       activityLabel: 'Sync formula setelah Apply Changes'
@@ -148,34 +171,58 @@ function handleResetForm() {
 <template>
   <div class="tab-shipment">
 
-    <!-- Tab Header -->
-    <TabHeader
-      title="Shipment & Packing List Management"
-      icon="mdi-ferry"
-      :badge-text="`Selected Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
-    />
- 
- 
-    <!-- Shipment Form -->
-    <FormContainer
-      v-if="selectedShipment"
-      v-model="formData"
-      :title="`Edited Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
-      :fields="shipments_scheme"
-      :layout="tab_shipmentLayout"
-      :disabled="false"
-      :saving="isSaving"
-      :show-header="isFormDirty"
-      :show-actions="isFormDirty"
-      @save="handleSaveForm"
-      @revert="handleResetForm"
-    />
- 
-    <!-- Empty State -->
-    <div v-else class="empty-state">
-      <span>
-        No shipment selected. Please select a shipment from the list.
-      </span>
+    <div
+      ref="containerRef"
+      class="split-tables-row"
+    >
+
+      <!-- LEFT: SHIPMENT TABLE -->
+      <div
+        :style="leftPaneStyle"
+        class="pane-wrapper"
+      >
+        <Table_RSR />
+      </div>
+
+      <!-- RESIZABLE SPLITTER -->
+      <ResizableSplitter
+        :is-dragging="isDragging"
+        @start-resize="startResize"
+        @reset-split="resetSplit"
+      />
+
+      <!-- RIGHT: SHIPMENT FORM -->
+      <div
+        :style="rightPaneStyle"
+        class="pane-wrapper"
+      >
+
+        <TabHeader
+          title="Shipment & Packing List Management"
+          icon="mdi-ferry"
+          :badge-text="`Selected Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
+        />
+
+        <FormContainer
+          v-if="selectedShipment"
+          v-model="formData"
+          :title="`Edited Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
+          :fields="RSR_scheme"
+          :layout="tab_shipmentLayout"
+          :disabled="false"
+          :saving="isSaving"
+          :show-header="isFormDirty"
+          :show-actions="isFormDirty"
+          @save="handleSaveForm"
+          @revert="handleResetForm"
+        />
+
+        <div v-else class="empty-state">
+          No shipment selected. Please select a shipment from the list.
+        </div>
+
+      </div>
+
     </div>
 
   </div>
@@ -201,5 +248,51 @@ function handleResetForm() {
   color: #888;
 }
 
+.tab-shipment {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.split-tables-row {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.pane-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .split-tables-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pane-wrapper {
+    width: 100% !important;
+    flex: 1 1 auto !important;
+  }
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  color: #888;
+}
  
 </style>

@@ -1,6 +1,5 @@
 ﻿/* File Name : ./style.css */
 
-/* 1. CSS Variables selaras dengan Vuetify Theme di main.js */
 :root {
   --brand-primary: rgb(25, 111, 210);
   --brand-primary-soft: rgba(25, 111, 210, 0.12);

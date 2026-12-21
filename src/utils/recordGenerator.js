@@ -1,4 +1,5 @@
-// File Name : ./utils/recordGenerator.js
+﻿// File Name : ./utils/recordGenerator.js
+
 
 const FIELD_TYPE_DEFAULTS = {
     string: '',

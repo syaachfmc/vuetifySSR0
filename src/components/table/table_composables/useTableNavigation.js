@@ -1,5 +1,6 @@
 ﻿// File Name : ./components/table/table_composables/useTableNavigation.js
 
+
 import { nextTick, onBeforeUnmount } from 'vue'
 
 const DEFAULT_DURATION = 500

@@ -1,4 +1,4 @@
-// File Name : ./stores/gasActivityStore.js
+﻿// File Name : ./stores/gasActivityStore.js
 
 import { computed, reactive, ref } from 'vue'
 

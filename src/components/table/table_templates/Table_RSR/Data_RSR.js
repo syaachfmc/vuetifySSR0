@@ -1,0 +1,334 @@
+﻿// File Name : ./components/table/table_templates/Table_RSR/Data_RSR.js
+
+
+
+import { createDataSource } from '../../../../dataSource/dataFactory.js'
+
+
+
+const RSR = createDataSource({
+  initialData: [],
+  GsheetID: '1MoKeEV6vak2LeuXTIysK-0lQl6k5orB7e84H_s4vs8s',
+  sheetName: '📑RSR Data',
+  useProjectID: true,
+  validator: Array.isArray
+})
+
+export const RSR_data = RSR.data
+export const RSR_loading = RSR.loading
+export const RSR_error = RSR.error
+export const RSR_fetchData = RSR.fetchData
+export const RSR_reset = RSR.reset
+export const RSR_cancel = RSR.cancel
+
+export const RSR_sheetConfig = {
+  GsheetID: RSR.GsheetID,
+  sheetName: RSR.sheetName,
+  useProjectID: RSR.useProjectID
+}
+
+export const RSR_tableConfig = {
+  title: 'Master RSR',
+  subtitle: 'Baris untuk sinkronisasi form & detail',
+  itemValue: 'id',
+  mainColumn: 'RSRNo',
+  density: 'compact',
+  loadingText: 'Mengambil ' + RSR.sheetName + '...',
+  statusColumn: 'status',
+  statusColors: {
+    Delivered: 'success',
+    'In Transit': 'info',
+    Booked: 'warning',
+    Pending: 'warning',
+    Cancelled: 'error'
+  }
+}
+
+export const RSR_scheme =
+[
+  {
+      fieldID: 'id',
+      fieldTitle: 'id',
+      fieldDescription: 'id',
+      fieldType: 'string',
+      tableComponent: 'text',
+      tableHidden: true,
+      inputComponent: 'text',
+      inputHidden: true,
+      inputReadOnly: true,
+      inputBold: true,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'ShipmentID',
+      fieldTitle: 'ShipmentID',
+      fieldDescription: 'ShipmentID',
+      fieldType: 'string',
+      tableComponent: 'text',
+      tableHidden: true,
+      inputComponent: 'text',
+      inputHidden: true,
+      inputReadOnly: true,
+      inputBold: true,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'RSRNo',
+      fieldTitle: 'RSR No',
+      fieldDescription: 'Nomor referensi pengajuan Requisition for Shipping (RSR) untuk pengiriman cargo.',
+      fieldType: 'string',
+      tableComponent: 'text',
+      tableHidden: false,
+      inputComponent: 'text',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: true,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'RSRDate',
+      fieldTitle: 'RSR Date',
+      fieldDescription: 'Tanggal pengajuan atau penerbitan Routing Status Report (RSR) untuk pengiriman cargo.',
+      fieldType: 'timestamp',
+      tableComponent: 'date',
+      tableHidden: false,
+      inputComponent: 'datepicker',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'RSRDescription',
+      fieldTitle: 'RSR Description',
+      fieldDescription: 'Deskripsi atau uraian detail mengenai kargo atau barang yang dikirimkan.',
+      fieldType: 'string',
+      tableComponent: 'text',
+      tableHidden: false,
+      inputComponent: 'text',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'RSRApprovedDate',
+      fieldTitle: 'RSR Approved Date',
+      fieldDescription: 'Tanggal disetujuinya pengajuan RSR (Requisition for Shipping).',
+      fieldType: 'timestamp',
+      tableComponent: 'date',
+      tableHidden: false,
+      inputComponent: 'datepicker',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'DeliveryTerm',
+      fieldTitle: 'Delivery Term',
+      fieldDescription: 'Syarat atau ketentuan penyerahan barang yang disepakati (misalnya Incoterms seperti FOB, CIF, atau EXW).',
+      fieldType: 'string',
+      tableComponent: 'text',
+      tableHidden: false,
+      inputComponent: 'select',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: 'GlobalDoprdowns.DeliveryTerm',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'DeliveryTermLocationName',
+      fieldTitle: 'Delivery Term Location Name',
+      fieldDescription: 'Nama lokasi atau tempat penyerahan barang sesuai dengan syarat penyerahan (Incoterms) yang disepakati.',
+      fieldType: 'string',
+      tableComponent: 'text',
+      tableHidden: false,
+      inputComponent: 'autocomplete',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: 'Places.PlaceName',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'Insured',
+      fieldTitle: 'Insured',
+      fieldDescription: 'Status apakah kargo atau pengiriman ini dilindungi oleh asuransi.',
+      fieldType: 'boolean',
+      tableComponent: 'checkbox',
+      tableHidden: false,
+      inputComponent: 'checkbox',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'CargoReadyDate',
+      fieldTitle: 'Cargo Ready Date',
+      fieldDescription: 'Tanggal saat kargo atau barang siap untuk dijemput atau dikirim oleh forwarder.',
+      fieldType: 'timestamp',
+      tableComponent: 'date',
+      tableHidden: false,
+      inputComponent: 'datepicker',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'EstimatedPickupDate',
+      fieldTitle: 'Estimated Pickup Date',
+      fieldDescription: 'Perkiraan tanggal penjemputan kargo oleh forwarder.',
+      fieldType: 'timestamp',
+      tableComponent: 'date',
+      tableHidden: false,
+      inputComponent: 'datepicker',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'PackingListNo',
+      fieldTitle: 'Packing List No',
+      fieldDescription: 'Nomor dokumen daftar kemasan (packing list) yang berisi rincian barang dalam pengiriman.',
+      fieldType: 'string',
+      tableComponent: 'text',
+      tableHidden: false,
+      inputComponent: 'text',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+  {
+      fieldID: 'PhotosatOrigin',
+      fieldTitle: 'Photos at Origin',
+      fieldDescription: 'Dokumentasi foto kondisi atau pemuatan kargo di tempat asal pengiriman.',
+      fieldType: 'string',
+      tableComponent: 'link',
+      tableHidden: false,
+      inputComponent: 'upload',
+      inputHidden: false,
+      inputReadOnly: false,
+      inputBold: false,
+      formulated: false,
+      inputDefaultWidth: '',
+      dropdownSource: '',
+      foreignKey: '',
+  },
+];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

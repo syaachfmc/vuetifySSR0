@@ -1,5 +1,6 @@
 ﻿<!-- File Name : ./components/table/table_maker/TableStatusCell.vue -->
 
+
 <script setup>
 import { computed } from 'vue'
 

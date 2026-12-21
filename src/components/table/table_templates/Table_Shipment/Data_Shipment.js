@@ -1,5 +1,6 @@
 ﻿// File Name : ./components/table/table_templates/Table_Shipment/Data_Shipment.js
 
+
 import { createDataSource } from '../../../../dataSource/dataFactory.js'
 
 

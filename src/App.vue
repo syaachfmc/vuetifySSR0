@@ -1,5 +1,6 @@
 ﻿<!-- File Name : ./App.vue -->
 
+
 <script setup>
 import { onMounted, ref } from 'vue'
 import GasActivityDialog from './components/dialogs/GasActivityDialog.vue'
@@ -17,16 +18,15 @@ import {
 // DATA SOURCE
 // =====================================================
 
-import {
-  reloadAllDataSources
-} from './dataSource/dataFactory.js'
+import { reloadAllDataSources } from './dataSource/dataFactory.js'
 
 // =====================================================
-// STORE
+// STORE & COMPOSABLES
 // =====================================================
 
 import { useAppStore } from './stores/appStore.js'
 import { useTabManager } from './composables/useTabManager.js'
+import { useResizable } from './composables/useResizable.js'
 
 // =====================================================
 // COMPONENTS
@@ -36,9 +36,9 @@ import MainContainer from './components/layout/MainContainer.vue'
 import AppHeader from './components/layout/AppHeader.vue'
 import TabNavigation from './components/layout/TabNavigation.vue'
 import ResizableSplitter from './components/layout/ResizableSplitter.vue'
-import { useResizable } from './composables/useResizable.js'
 
 import Table_Shipment from './components/table/table_templates/Table_Shipment/Table_Shipment.vue'
+
 import Tab01Shipments from './tabs/Tab01Shipments.vue'
 import Tab01X from './tabs/Tab01X.vue'
 import Tab02X from './tabs/Tab02X.vue'
@@ -50,19 +50,11 @@ import Tab02X from './tabs/Tab02X.vue'
 const store = useAppStore()
 
 // =====================================================
-// TABLE REFS
-// =====================================================
-
-const tableShipmentARef = ref(null)
-const tableShipmentBRef = ref(null)
-
-// =====================================================
 // GLOBAL PROJECT ID
 // =====================================================
 
 // Ref lokal dipisahkan dari activeProjectID agar
-// perubahan v-model tidak mengubah konfigurasi global
-// sebelum handleProjectChange dijalankan.
+// perubahan v-model tidak langsung mengubah konfigurasi global.
 const projectID = ref(activeProjectID.value)
 
 // =====================================================
@@ -71,13 +63,16 @@ const projectID = ref(activeProjectID.value)
 
 const {
   containerRef,
-  leftPercent,
   isDragging,
   leftPaneStyle,
   rightPaneStyle,
   startResize,
   resetSplit
-} = useResizable({ initialLeftPercent: 60, minPercent: 5, maxPercent: 75 })
+} = useResizable({
+  initialLeftPercent: 60,
+  minPercent: 5,
+  maxPercent: 75
+})
 
 // =====================================================
 // TAB MANAGER
@@ -111,7 +106,7 @@ const {
     icon: 'mdi-ferry',
     component: Tab02X,
     closable: false
-  }  
+  }
 ])
 
 // =====================================================
@@ -262,10 +257,19 @@ function showSnackbar(message, color = 'success') {
       <!-- =========================================== -->
 
       <template #header>
-        <AppHeader title="LOGISTICSS DATA WORKSPACE" subtitle="Modular Multi-Table & Resizable Workspace"
-          v-model:projectID="projectID" @update:projectID="handleProjectChange">
+        <AppHeader
+          title="LOGISTICSS DATA WORKSPACE"
+          subtitle="Modular Multi-Table & Resizable Workspace"
+          v-model:projectID="projectID"
+          @update:projectID="handleProjectChange"
+        >
           <template #actions>
-            <v-chip color="primary" variant="tonal" size="small" prepend-icon="mdi-link-variant">
+            <v-chip
+              color="primary"
+              variant="tonal"
+              size="small"
+              prepend-icon="mdi-link-variant"
+            >
               Active Shipment:
               {{ store.selectedShipment?.['ShipmentNo'] ?? 'None' }}
             </v-chip>
@@ -279,27 +283,52 @@ function showSnackbar(message, color = 'success') {
 
       <div class="main-workspace">
 
-        <div ref="containerRef" class="split-tables-row">
+        <div
+          ref="containerRef"
+          class="split-tables-row"
+        >
 
-          <!-- LEFT TABLE A -->
-          <div :style="leftPaneStyle" class="pane-wrapper">
-            <Table_Shipment ref="tableShipmentARef" />
+          <!-- LEFT TABLE -->
+          <div
+            :style="leftPaneStyle"
+            class="pane-wrapper"
+          >
+            <Table_Shipment />
           </div>
 
           <!-- RESIZABLE SPLITTER -->
-          <ResizableSplitter :is-dragging="isDragging" @start-resize="startResize" @reset-split="resetSplit" />
+          <ResizableSplitter
+            :is-dragging="isDragging"
+            @start-resize="startResize"
+            @reset-split="resetSplit"
+          />
 
           <!-- RIGHT PANE: ACTIVE TAB + TAB NAVIGATION -->
-          <div :style="rightPaneStyle" class="pane-wrapper">
+          <div
+            :style="rightPaneStyle"
+            class="pane-wrapper"
+          >
             <div class="right-pane-column">
+
               <div class="right-pane-content">
                 <KeepAlive>
-                  <component :is="activeTab?.component" v-if="activeTab" :key="activeTab.id" v-bind="activeTab.props" />
+                  <component
+                    :is="activeTab?.component"
+                    v-if="activeTab"
+                    :key="activeTab.id"
+                    v-bind="activeTab.props"
+                  />
                 </KeepAlive>
               </div>
 
-              <TabNavigation :tabs="tabs" :active-tab-id="activeTabId" @select-tab="setActiveTab"
-                @add-tab="handleAddDynamicTab" @remove-tab="removeTab" />
+              <TabNavigation
+                :tabs="tabs"
+                :active-tab-id="activeTabId"
+                @select-tab="setActiveTab"
+                @add-tab="handleAddDynamicTab"
+                @remove-tab="removeTab"
+              />
+
             </div>
           </div>
 
@@ -309,20 +338,34 @@ function showSnackbar(message, color = 'success') {
 
     </MainContainer>
 
-    <v-snackbar v-model="snackbar" :color="snackbarColor" :timeout="snackbarTimeout" location="bottom right"
-      variant="elevated">
+    <!-- ============================================= -->
+    <!-- GLOBAL SNACKBAR -->
+    <!-- ============================================= -->
+
+    <v-snackbar
+      v-model="snackbar"
+      :color="snackbarColor"
+      :timeout="snackbarTimeout"
+      location="bottom right"
+      variant="elevated"
+    >
       {{ snackbarMessage }}
 
       <template #actions>
-        <v-btn variant="text" @click="snackbar = false">
+        <v-btn
+          variant="text"
+          @click="snackbar = false"
+        >
           Close
         </v-btn>
       </template>
     </v-snackbar>
 
+    <!-- ============================================= -->
     <!-- GLOBAL GAS ACTIVITY POPUP -->
+    <!-- ============================================= -->
+
     <GasActivityDialog />
- 
 
   </v-app>
 </template>

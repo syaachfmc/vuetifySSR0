@@ -1,4 +1,5 @@
-// File Name : ./utils/idGenerator.js
+﻿// File Name : ./utils/idGenerator.js
+
 
 export function generateUniqueId({
     prefix = 'ID',

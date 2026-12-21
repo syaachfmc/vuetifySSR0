@@ -1,4 +1,5 @@
-<!-- File Name : ./components/dialogs/ConfirmDeleteDialog.vue -->
+﻿<!-- File Name : ./components/dialogs/ConfirmDeleteDialog.vue -->
+
 <script setup>
 defineProps({
   modelValue: {

@@ -1,4 +1,6 @@
-﻿
+﻿<!-- File Name : ./components/table/table_templates/Table_Shipment/Table_Shipment.vue -->
+
+
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import GenericTable from '../../table_maker/GenericTable.vue'
