@@ -1,4 +1,5 @@
-﻿<!-- File Name : ./components/form/FormContainer.vue -->
+﻿```vue
+<!-- File Name : ./components/form/FormContainer.vue -->
 
 <script setup>
 import { computed } from 'vue'
@@ -56,6 +57,7 @@ const emit = defineEmits([
 
 const gridColumnCount = computed(() => {
   if (!props.layout?.length) return 1
+
   return Math.max(...props.layout.map(row => row.length))
 })
 
@@ -82,6 +84,7 @@ const gridItems = computed(() => {
       }
 
       let colspan = 1
+
       while (
         colIndex + colspan < row.length &&
         row[colIndex + colspan] === ''
@@ -113,6 +116,7 @@ const gridItems = computed(() => {
 
 function updateField(fieldID, value) {
   const field = props.fields.find(f => f.fieldID === fieldID)
+
   if (field?.formulated) return
 
   emit('update:modelValue', {
@@ -124,45 +128,11 @@ function updateField(fieldID, value) {
 
 <template>
   <section class="form-container">
-    <!-- HEADER -->
-    <div class="form-header">
-      <div class="d-flex align-center ga-2">
-        <v-icon icon="mdi-form-select" size="18" color="primary" />
-        <span class="text-subtitle-2 font-weight-bold">
-          {{ title }}
-        </span>
-      </div>
 
-      <div class="d-flex align-center ga-2">
-        <slot name="header-actions" />
-
-        <v-btn
-          size="x-small"
-          variant="text"
-          color="secondary"
-          class="text-none"
-          :disabled="disabled || saving"
-          @click="emit('revert')"
-        >
-          Revert
-        </v-btn>
-
-        <v-btn
-          size="x-small"
-          variant="flat"
-          color="primary"
-          prepend-icon="mdi-content-save-outline"
-          class="text-none"
-          :loading="saving"
-          :disabled="disabled || saving"
-          @click="emit('save')"
-        >
-          Apply Changes
-        </v-btn>
-      </div>
-    </div>
-
+    <!-- ================================================= -->
     <!-- CSS GRID -->
+    <!-- ================================================= -->
+
     <div
       class="form-grid"
       :style="{
@@ -189,12 +159,90 @@ function updateField(fieldID, value) {
         />
       </div>
     </div>
+
+
+    <!-- ================================================= -->
+    <!-- HEADER & ACTIONS (BOTTOM) -->
+    <!-- ================================================= -->
+
+    <div class="form-header">
+
+      <!-- TITLE -->
+      <div class="d-flex align-center ga-2">
+        <v-icon
+          icon="mdi-form-select"
+          size="18"
+          color="primary"
+        />
+
+        <span class="text-subtitle-2 font-weight-bold">
+          {{ title }}
+        </span>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="d-flex align-center ga-1">
+
+        <slot name="header-actions" />
+
+        <!-- Revert -->
+        <v-tooltip
+          text="Revert Changes"
+          location="top"
+        >
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              size="x-small"
+              color="secondary"
+              variant="tonal"
+              class="text-none"
+              :disabled="disabled || saving"
+              @click="emit('revert')"
+            >
+              <v-icon
+                icon="mdi-undo-variant"
+                size="20"
+              />
+            </v-btn>
+          </template>
+        </v-tooltip>
+
+        <!-- Save -->
+        <v-tooltip
+          text="Save Changes"
+          location="top"
+        >
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              size="x-small"
+              color="primary"
+              variant="tonal"
+              class="text-none"
+              :loading="saving"
+              :disabled="disabled || saving"
+              @click="emit('save')"
+            >
+              <v-icon
+                icon="mdi-content-save-outline"
+                size="20"
+              />
+            </v-btn>
+          </template>
+        </v-tooltip>
+
+      </div>
+    </div>
+
   </section>
 </template>
 
 <style scoped>
 .form-container {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -208,8 +256,12 @@ function updateField(fieldID, value) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #e2e8f0;
-  padding-bottom: 6px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px 14px;
+ 
+  margin-top: auto;
 }
 
 .form-grid {
@@ -224,4 +276,6 @@ function updateField(fieldID, value) {
   width: 100%;
   padding: 20px;
 }
+ 
 </style>
+ 

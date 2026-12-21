@@ -5,7 +5,9 @@ import { computed, watch, ref } from 'vue'
 import { useAppStore } from '../stores/appStore.js'
 import { activeProjectID } from '../config/projectConfig.js'
 import { updateData } from '../dataSource/dataFactory.js'
+import TabHeader from '../components/layout/TabHeader.vue'
 import FormContainer from '../components/form/FormContainer.vue'
+
 import {
   shipments_scheme,
   shipments_sheetConfig,
@@ -109,25 +111,48 @@ function handleResetForm() {
   }
 }
 </script>
-
 <template>
   <div class="tab-shipment">
-    <FormContainer v-if="selectedShipment" v-model="formData" :title="`Edit Shipment: ${formData.id || '-'}`"
-      :fields="shipments_scheme" :layout="tab_shipmentLayout" :disabled="false" :saving="isSaving"
-      @save="handleSaveForm" @revert="handleResetForm" />
 
+    <!-- Tab Header -->
+    <TabHeader
+      title="Shipment & Packing List Management"
+      icon="mdi-ferry"
+      :badge-text="`Selected Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
+    />
+
+    <!-- Shipment Form -->
+    <FormContainer
+      v-if="selectedShipment"
+      v-model="formData"
+      :title="`Edit Shipment: ${formData.id || '-'}`"
+      :fields="shipments_scheme"
+      :layout="tab_shipmentLayout"
+      :disabled="false"
+      :saving="isSaving"
+      @save="handleSaveForm"
+      @revert="handleResetForm"
+    />
+
+    <!-- Empty State -->
     <div v-else class="empty-state">
       <span>
         No shipment selected. Please select a shipment from the list.
       </span>
     </div>
+
   </div>
 </template>
 
 <style scoped>
 .tab-shipment {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   width: 100%;
   height: 100%;
+  min-height: 0;
+  min-width: 0;
   overflow: auto;
 }
 
@@ -138,4 +163,6 @@ function handleResetForm() {
   min-height: 150px;
   color: #888;
 }
+
+
 </style>

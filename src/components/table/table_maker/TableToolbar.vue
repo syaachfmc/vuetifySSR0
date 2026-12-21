@@ -18,90 +18,54 @@ const emit = defineEmits(['update:search', 'add', 'delete', 'refresh', 'export']
   <div class="table-toolbar">
     <div class="d-flex align-center ga-1 flex-wrap">
 
-  <!-- Add -->
-  <v-tooltip text="Add New Data" location="top">
-      <template #activator="{ props }">
-        <v-btn
-          v-if="showAdd"
-          v-bind="props"
-          size="x-small"
-          color="primary"
-          variant="tonal"           
-          class="text-none"
-          @click="emit('add')"
-        >
-        <v-icon icon="mdi-database-plus-outline" size="20" />
-        </v-btn>  
-      </template>
-    </v-tooltip>
+      <!-- Add -->
+      <v-tooltip text="Add New Data" location="top">
+        <template #activator="{ props }">
+          <v-btn v-if="showAdd" v-bind="props" size="x-small" color="primary" variant="tonal" class="text-none"
+            @click="emit('add')">
+            <v-icon icon="mdi-database-plus-outline" size="20" />
+          </v-btn>
+        </template>
+      </v-tooltip>
 
-    <!-- Delete -->
-    <v-tooltip text="Delete Selected Data" location="top">
-      <template #activator="{ props }">
-        <v-btn
-          v-if="showDelete"
-          v-bind="props"
-          size="xx-small"
-          color="error"
-          variant="tonal"           
-          class="text-none"
-          :disabled="disableDelete"
-          @click="emit('delete')"
-          >
-        <v-icon icon="mdi-delete-outline" size="20" />
-        </v-btn>  
-      </template>
-    </v-tooltip>
+      <!-- Delete -->
+      <v-tooltip text="Delete Selected Data" location="top">
+        <template #activator="{ props }">
+          <v-btn v-if="showDelete" v-bind="props" size="xx-small" color="error" variant="tonal" class="text-none"
+            :disabled="disableDelete" @click="emit('delete')">
+            <v-icon icon="mdi-delete-outline" size="20" />
+          </v-btn>
+        </template>
+      </v-tooltip>
 
-         
-    <!-- Refresh -->
-    <v-tooltip text="Reload this table" location="top">
-      <template #activator="{ props }">
-      <v-btn
-        v-if="showRefresh"
-        v-bind="props"
-        size="x-small"
-        color="primary"
-        variant="tonal"        
-        title="Refresh Data"
-        @click="emit('refresh')"
-        >
-        <v-icon icon="mdi-refresh" size="20" />
-        </v-btn>  
-    </template>
-    </v-tooltip>
 
-    <!-- Export -->
-    <v-tooltip text="Export Data" location="top">
-      <template #activator="{ props }">    
-      <v-btn
-        v-if="showExport"
-        v-bind="props"
-        color="primary"        
-        size="x-small"
-        variant="tonal"    
-        @click="emit('export')"
-        >
-        <v-icon icon="mdi-file-export-outline" size="20" />
-        </v-btn> 
-    </template>
-  </v-tooltip>      
+      <!-- Refresh -->
+      <v-tooltip text="Reload this table" location="top">
+        <template #activator="{ props }">
+          <v-btn v-if="showRefresh" v-bind="props" size="x-small" color="primary" variant="tonal" title="Refresh Data"
+            @click="emit('refresh')">
+            <v-icon icon="mdi-refresh" size="20" />
+          </v-btn>
+        </template>
+      </v-tooltip>
+
+      <!-- Export -->
+      <v-tooltip text="Export Data" location="top">
+        <template #activator="{ props }">
+          <v-btn v-if="showExport" v-bind="props" color="primary" size="x-small" variant="tonal"
+            @click="emit('export')">
+            <v-icon icon="mdi-file-export-outline" size="20" />
+          </v-btn>
+        </template>
+      </v-tooltip>
 
       <slot name="actions" />
     </div>
 
     <div v-if="showSearch" class="toolbar-search">
-      <v-text-field
-        :model-value="search"
-        density="compact"
-        variant="outlined"
-        placeholder="Search data..."
-        prepend-inner-icon="mdi-magnify"
-        hide-details
-        clearable
-        single-line
-        @update:model-value="emit('update:search', $event ?? '')"
-      />
+      <v-text-field :model-value="search" density="compact" variant="outlined" placeholder="Search data..."
+        prepend-inner-icon="mdi-magnify" hide-details clearable single-line
+        @update:model-value="emit('update:search', $event ?? '')" />
     </div>
   </div>
 </template>
