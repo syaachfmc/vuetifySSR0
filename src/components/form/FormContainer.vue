@@ -1,4 +1,4 @@
-﻿```vue
+﻿
 <!-- File Name : ./components/form/FormContainer.vue -->
 
 <script setup>
@@ -38,6 +38,18 @@ const props = defineProps({
   saving: {
     type: Boolean,
     default: false
+  },
+
+  // Show / Hide Header
+  showHeader: {
+    type: Boolean,
+    default: true
+  },
+
+  // Show / Hide Action Buttons
+  showActions: {
+    type: Boolean,
+    default: true
   }
 })
 
@@ -115,7 +127,9 @@ const gridItems = computed(() => {
 // =====================================================
 
 function updateField(fieldID, value) {
-  const field = props.fields.find(f => f.fieldID === fieldID)
+  const field = props.fields.find(
+    f => f.fieldID === fieldID
+  )
 
   if (field?.formulated) return
 
@@ -155,20 +169,27 @@ function updateField(fieldID, value) {
             ...item.field,
             disabled: disabled || saving || item.field.disabled
           }"
-          @update:model-value="updateField(item.field.fieldID, $event)"
+          @update:model-value="
+            updateField(item.field.fieldID, $event)
+          "
         />
       </div>
     </div>
-
 
     <!-- ================================================= -->
     <!-- HEADER & ACTIONS (BOTTOM) -->
     <!-- ================================================= -->
 
-    <div class="form-header">
+    <div
+      v-if="showHeader || showActions"
+      class="form-header"
+    >
 
       <!-- TITLE -->
-      <div class="d-flex align-center ga-2">
+      <div
+        v-if="showHeader"
+        class="d-flex align-center ga-2"
+      >
         <v-icon
           icon="mdi-form-select"
           size="18"
@@ -181,7 +202,10 @@ function updateField(fieldID, value) {
       </div>
 
       <!-- ACTION BUTTONS -->
-      <div class="d-flex align-center ga-1">
+      <div
+        v-if="showActions"
+        class="d-flex align-center ga-1"
+      >
 
         <slot name="header-actions" />
 
@@ -190,9 +214,9 @@ function updateField(fieldID, value) {
           text="Revert Changes"
           location="top"
         >
-          <template #activator="{ props }">
+          <template #activator="{ props: tooltipProps }">
             <v-btn
-              v-bind="props"
+              v-bind="tooltipProps"
               size="x-small"
               color="secondary"
               variant="tonal"
@@ -213,9 +237,9 @@ function updateField(fieldID, value) {
           text="Save Changes"
           location="top"
         >
-          <template #activator="{ props }">
+          <template #activator="{ props: tooltipProps }">
             <v-btn
-              v-bind="props"
+              v-bind="tooltipProps"
               size="x-small"
               color="primary"
               variant="tonal"
@@ -260,7 +284,6 @@ function updateField(fieldID, value) {
   border: 1px solid #e2e8f0;
   border-radius: 6px;
   padding: 8px 14px;
- 
   margin-top: auto;
 }
 
@@ -276,6 +299,4 @@ function updateField(fieldID, value) {
   width: 100%;
   padding: 20px;
 }
- 
 </style>
- 

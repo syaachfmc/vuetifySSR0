@@ -1,4 +1,5 @@
-﻿<!-- File Name : ./tabs/Tab01X.vue -->
+﻿
+<!-- File Name : ./tabs/Tab01X.vue -->
 
 <script setup>
 import { computed, watch, ref } from 'vue'
@@ -13,6 +14,7 @@ import {
   shipments_sheetConfig,
   shipments_fetchData
 } from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
+
 import {
   getFormulatedFieldIds,
   stripFormulatedFields
@@ -23,17 +25,43 @@ import {
 // =====================================================
 
 const store = useAppStore()
+
 const formData = ref({})
+const originalFormData = ref({})
 const isSaving = ref(false)
+
+// =====================================================
+// DIRTY STATE
+// =====================================================
+
+// Membandingkan data form dengan data awal.
+const isFormDirty = computed(() => {
+  return JSON.stringify(formData.value) !==
+         JSON.stringify(originalFormData.value)
+})
+
+// =====================================================
+// FORMULATED FIELDS
+// =====================================================
 
 const formulatedFieldIds = computed(() =>
   getFormulatedFieldIds(shipments_scheme)
 )
 
+// =====================================================
+// WATCH SELECTED SHIPMENT
+// =====================================================
+
 watch(
   () => store.selectedShipment,
   (row) => {
-    formData.value = row ? { ...row } : {}
+    if (row) {
+      formData.value = { ...row }
+      originalFormData.value = { ...row }
+    } else {
+      formData.value = {}
+      originalFormData.value = {}
+    }
   },
   { immediate: true }
 )
@@ -62,7 +90,8 @@ const selectedShipment = computed(() => store.selectedShipment)
 
 async function handleSaveForm() {
   const rowId = formData.value?.id
-  if (!rowId || isSaving.value) return
+
+  if (!rowId || isSaving.value || !isFormDirty.value) return
 
   isSaving.value = true
 
@@ -88,13 +117,15 @@ async function handleSaveForm() {
       id: rowId
     })
 
-    // Refresh dari Sheet biar hasil ARRAYFORMULA ikut sinkron di tabel
-    // Di Tab01X.vue — dalam handleSaveForm()
+    // Refresh dari Sheet agar ARRAYFORMULA ikut sinkron.
     await shipments_fetchData({
       ProjectID: activeProjectID.value,
       silent: false,
       activityLabel: 'Sync formula setelah Apply Changes'
     })
+
+    // Update baseline setelah save berhasil.
+    originalFormData.value = { ...formData.value }
 
   } catch (error) {
     console.error('Failed to update shipment:', error)
@@ -104,13 +135,10 @@ async function handleSaveForm() {
 }
 
 function handleResetForm() {
-  if (store.selectedShipment) {
-    formData.value = {
-      ...store.selectedShipment
-    }
-  }
+  formData.value = { ...originalFormData.value }
 }
 </script>
+
 <template>
   <div class="tab-shipment">
 
@@ -125,11 +153,13 @@ function handleResetForm() {
     <FormContainer
       v-if="selectedShipment"
       v-model="formData"
-      :title="`Edit Shipment: ${formData.id || '-'}`"
+      :title="`Edited Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
       :fields="shipments_scheme"
       :layout="tab_shipmentLayout"
       :disabled="false"
       :saving="isSaving"
+      :show-header="isFormDirty"
+      :show-actions="isFormDirty"
       @save="handleSaveForm"
       @revert="handleResetForm"
     />
@@ -163,6 +193,4 @@ function handleResetForm() {
   min-height: 150px;
   color: #888;
 }
-
-
 </style>

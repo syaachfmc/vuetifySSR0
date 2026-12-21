@@ -156,7 +156,7 @@ function handleAddCargo() {
 
  
     <!-- Bottom Text Field Container -->
-    <FormContainer v-model="formData" :title="`Edit Shipment: ${formData.id || '-'}`" :fields="formFields"
+    <FormContainer v-model="formData" :title="`Edited Shipment:  ${store.selectedShipmentId || 'None'}`" :fields="formFields"
       :layout="shipmentLayout" :disabled="!store.selectedShipment" @save="handleSaveForm" @reset="handleResetForm" />
   </div>
 
