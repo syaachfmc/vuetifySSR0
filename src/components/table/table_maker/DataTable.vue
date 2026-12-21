@@ -47,55 +47,18 @@ const slots = useSlots()
 const tableRef = ref(null)
 
 // =====================================================
-// INSTANT SELECTION HIGHLIGHT (DOM + REACTIVE SYNC)
+// REACTIVE SELECTION
 // =====================================================
 
+// Selection state is rendered through getRowProps().
+// Avoid mutating virtualized row elements directly because Vuetify
+// can recycle those DOM elements for different data items.
 const activeSelectedId = ref(props.selectedId)
-let lastHighlightedRow = null
-
-function clearLastHighlight() {
-  if (lastHighlightedRow && lastHighlightedRow.isConnected) {
-    lastHighlightedRow.classList.remove('bg-blue-lighten-5', 'font-weight-medium')
-    lastHighlightedRow.removeAttribute('data-selected')
-  }
-  lastHighlightedRow = null
-}
-
-function applyInstantHighlightDom(targetId, clickedRowEl = null) {
-  if (clickedRowEl && lastHighlightedRow === clickedRowEl && targetId != null && targetId !== '') {
-    return
-  }
-
-  clearLastHighlight()
-
-  if (targetId == null || targetId === '') return
-
-  let rowEl = clickedRowEl
-
-  if (!rowEl) {
-    const rootEl = tableRef.value?.$el ?? tableRef.value
-    if (!rootEl) return
-    const escapedId =
-      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-        ? CSS.escape(String(targetId))
-        : String(targetId).replace(/"/g, '\\"')
-    rowEl = rootEl.querySelector(`tbody tr[data-row-id="${escapedId}"]`) ?? null
-  }
-
-  if (rowEl) {
-    rowEl.classList.add('bg-blue-lighten-5', 'font-weight-medium')
-    rowEl.setAttribute('data-selected', 'true')
-    lastHighlightedRow = rowEl
-  }
-}
 
 watch(
   () => props.selectedId,
   val => {
     activeSelectedId.value = val
-    nextTick(() => {
-      applyInstantHighlightDom(val)
-    })
   },
   { immediate: true }
 )
@@ -198,7 +161,7 @@ const paginationRangeText = computed(() => {
 
   const start = (internalPage.value - 1) * effectiveItemsPerPage.value + 1
   const end = Math.min(total, internalPage.value * effectiveItemsPerPage.value)
-  return `${start}–${end} of ${total}`
+  return `${start}â€“${end} of ${total}`
 })
 
 watch(normalizedQuery, () => {
@@ -387,11 +350,6 @@ watch(
   () => {
     if (Object.keys(columnWidths.value).length > 0) {
       reapplyAllCustomWidths()
-    }
-    if (activeSelectedId.value != null && activeSelectedId.value !== '') {
-      nextTick(() => {
-        applyInstantHighlightDom(activeSelectedId.value)
-      })
     }
   },
   { flush: 'post' }
@@ -694,11 +652,9 @@ function handleRowClick(event, payload) {
     null
 
   const rowId = row?.[props.itemValue]
-  const clickedTr = event?.target?.closest?.('tbody tr') ?? null
 
   if (rowId != null && rowId !== '') {
     activeSelectedId.value = rowId
-    applyInstantHighlightDom(rowId, clickedTr)
   }
 
   emit('row-click', event, payload)

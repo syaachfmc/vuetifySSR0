@@ -70,7 +70,9 @@ const emit = defineEmits([
 const gridColumnCount = computed(() => {
   if (!props.layout?.length) return 1
 
-  return Math.max(...props.layout.map(row => row.length))
+  return Math.max(
+    ...props.layout.map(row => row.length)
+  )
 })
 
 // =====================================================
@@ -79,7 +81,10 @@ const gridColumnCount = computed(() => {
 
 const gridItems = computed(() => {
   const fieldMap = new Map(
-    props.fields.map(field => [field.fieldID, field])
+    props.fields.map(field => [
+      field.fieldID,
+      field
+    ])
   )
 
   const items = []
@@ -141,48 +146,53 @@ function updateField(fieldID, value) {
 </script>
 
 <template>
-  <section class="form-container">
+  <div class="form-wrapper">
 
     <!-- ================================================= -->
-    <!-- CSS GRID -->
+    <!-- FORM CONTENT (SCROLLABLE) -->
     <!-- ================================================= -->
 
-    <div
-      class="form-grid"
-      :style="{
-        gridTemplateColumns: `repeat(${gridColumnCount}, minmax(0, 1fr))`
-      }"
-    >
+    <section class="form-container">
+
+      <!-- CSS GRID -->
       <div
-        v-for="item in gridItems"
-        :key="item.field.fieldID"
-        class="form-grid-item"
+        class="form-grid"
         :style="{
-          gridColumn: `${item.column} / span ${item.colspan}`,
-          gridRow: item.row,
-          maxWidth: item.field.inputDefaultWidth || '100%'
+          gridTemplateColumns: `repeat(${gridColumnCount}, minmax(0, 1fr))`
         }"
       >
-        <UniversalInput
-          :model-value="modelValue?.[item.field.fieldID]"
-          :field="{
-            ...item.field,
-            disabled: disabled || saving || item.field.disabled
+        <div
+          v-for="item in gridItems"
+          :key="item.field.fieldID"
+          class="form-grid-item"
+          :style="{
+            gridColumn: `${item.column} / span ${item.colspan}`,
+            gridRow: item.row,
+            maxWidth: item.field.inputDefaultWidth || '100%'
           }"
-          @update:model-value="
-            updateField(item.field.fieldID, $event)
-          "
-        />
+        >
+          <UniversalInput
+            :model-value="modelValue?.[item.field.fieldID]"
+            :field="{
+              ...item.field,
+              disabled: disabled || saving || item.field.disabled
+            }"
+            @update:model-value="
+              updateField(item.field.fieldID, $event)
+            "
+          />
+        </div>
       </div>
-    </div>
+
+    </section>
 
     <!-- ================================================= -->
-    <!-- HEADER & ACTIONS (BOTTOM) -->
+    <!-- FOOTER (FIXED OUTSIDE SCROLL AREA) -->
     <!-- ================================================= -->
 
     <div
       v-if="showHeader || showActions"
-      class="form-header"
+      class="form-footer"
     >
 
       <!-- TITLE -->
@@ -259,44 +269,96 @@ function updateField(fieldID, value) {
       </div>
     </div>
 
-  </section>
+  </div>
 </template>
 
 <style scoped>
-.form-container {
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
+
+/* ===================================================== */
+/* MAIN WRAPPER */
+/* ===================================================== */
+
+.form-wrapper {
   display: flex;
   flex-direction: column;
+
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+
+  width: 100%;
+  height: 100%;
+
   gap: 10px;
   padding: 20px;
+
   background-color: #ffffff;
+
   border: 1px solid #cbd5e1;
   border-radius: 6px;
+
+  overflow: hidden;
 }
 
-.form-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 8px 14px;
-  margin-top: auto;
+/* ===================================================== */
+/* FORM CONTENT */
+/* ===================================================== */
+
+.form-container {
+  flex: 1 1 auto;
+
+  min-width: 0;
+  min-height: 0;
+
+  width: 100%;
+
+  overflow-y: auto;
+  overflow-x: hidden;
 }
+
+/* ===================================================== */
+/* CSS GRID */
+/* ===================================================== */
 
 .form-grid {
   display: grid;
+
   width: 100%;
+
   gap: 10px;
+
   align-items: center;
 }
 
 .form-grid-item {
   min-width: 0;
   width: 100%;
+
   padding: 20px;
 }
+
+/* ===================================================== */
+/* FOOTER */
+/* ===================================================== */
+
+.form-footer {
+  flex: 0 0 auto;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  min-width: 0;
+  width: 100%;
+
+  gap: 10px;
+
+  background-color: #f8fafc;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+
+  padding: 8px 14px;
+}
+
 </style>

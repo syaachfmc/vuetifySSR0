@@ -70,13 +70,16 @@ watch(
 // SHIPMENT TAB GRID CONFIGURATION
 // =====================================================
 
+// ----------- Layout Array
 const tab_shipmentLayout = [
-  ['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
-  ['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
-  ['', 'PONo', '', 'POAddendum'],
-  ['', '', 'ShipmentArrangedBy', ''],
-  ['PackingListFile', '', '', '']
+['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
+['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
+['', 'PONo', '', 'POAddendum'],
+['', '', 'ShipmentArrangedBy', ''],
+['Files', 'PONo', '', ''],
+['ForwardersAgentPhone', 'DeliveryTermCountryName', 'ShipmentMode', 'PortofLoading']
 ]
+
 
 // =====================================================
 // SELECTED SHIPMENT

@@ -41,6 +41,7 @@ import { useResizable } from './composables/useResizable.js'
 import Table_Shipment from './components/table/table_templates/Table_Shipment/Table_Shipment.vue'
 import Tab01Shipments from './tabs/Tab01Shipments.vue'
 import Tab01X from './tabs/Tab01X.vue'
+import Tab02X from './tabs/Tab02X.vue'
 
 // =====================================================
 // STORE INITIALIZATION
@@ -103,7 +104,14 @@ const {
     icon: 'mdi-ferry',
     component: Tab01X,
     closable: false
-  }
+  },
+  {
+    id: 'Tab02X',
+    title: 'Tab02X',
+    icon: 'mdi-ferry',
+    component: Tab02X,
+    closable: false
+  }  
 ])
 
 // =====================================================
