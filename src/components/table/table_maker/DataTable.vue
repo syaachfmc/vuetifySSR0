@@ -51,15 +51,17 @@ const tableRef = ref(null)
 // REACTIVE SELECTION
 // =====================================================
 
-// Selection state is rendered through getRowProps().
-// Avoid mutating virtualized row elements directly because Vuetify
-// can recycle those DOM elements for different data items.
+// Selection state is rendered through getRowProps() using a stable
+// data-selected attribute to avoid triggering Vuetify drag/FLIP
+// keyframe animations on class toggles.
 const activeSelectedId = ref(props.selectedId)
 
 watch(
   () => props.selectedId,
   val => {
-    activeSelectedId.value = val
+    if (String(val ?? '') !== String(activeSelectedId.value ?? '')) {
+      activeSelectedId.value = val
+    }
   },
   { immediate: true }
 )
@@ -107,8 +109,6 @@ const normalizedQuery = computed(() => props.search?.trim().toLowerCase() ?? '')
 
 // =====================================================
 // SEARCH INDEX
-// Tidak bergantung pada tableHeaders agar tidak terjadi
-// ReferenceError: Cannot access 'tableHeaders' before initialization
 // =====================================================
 
 const indexedRows = computed(() => {
@@ -118,8 +118,6 @@ const indexedRows = computed(() => {
     return []
   }
 
-  // Ambil searchable keys langsung dari props.
-  // Prioritas: scheme -> headers -> keys dari row pertama.
   const keys = props.scheme.length > 0
     ? props.scheme
         .filter(field => !field.tableHidden)
@@ -659,9 +657,8 @@ function getRowProps({ item }) {
 
   return {
     'data-row-id': rowId != null ? String(rowId) : '',
-    class: isSelected
-      ? 'bg-blue-lighten-5 font-weight-medium cursor-pointer'
-      : 'cursor-pointer'
+    'data-selected': isSelected ? 'true' : 'false',
+    class: 'dt-row cursor-pointer'
   }
 }
 
@@ -674,7 +671,11 @@ function handleRowClick(event, payload) {
 
   const rowId = row?.[props.itemValue]
 
-  if (rowId != null && rowId !== '') {
+  if (
+    rowId != null &&
+    rowId !== '' &&
+    String(rowId) !== String(activeSelectedId.value ?? '')
+  ) {
     activeSelectedId.value = rowId
   }
 
@@ -863,6 +864,15 @@ defineExpose({
   transition: none !important;
 }
 
+.auto-width-table :deep(tbody tr.dt-row[data-selected='true']) {
+  background-color: #e3f2fd !important;
+  font-weight: 500;
+}
+
+.auto-width-table.v-table--hover :deep(tbody tr.dt-row[data-selected='true']:hover) {
+  background-color: #d6ecfc !important;
+}
+
 .auto-width-table :deep(th .v-data-table-header__content) {
   min-width: 0;
   max-width: 100%;
@@ -932,11 +942,11 @@ defineExpose({
   ) !important;
 }
 
-.auto-width-table.has-frozen-column :deep(tr.bg-blue-lighten-5 td:first-child) {
+.auto-width-table.has-frozen-column :deep(tr.dt-row[data-selected='true'] td:first-child) {
   background-color: #e3f2fd !important;
 }
 
-.auto-width-table.has-frozen-column.v-table--hover :deep(tbody tr.bg-blue-lighten-5:hover td:first-child) {
+.auto-width-table.has-frozen-column.v-table--hover :deep(tbody tr.dt-row[data-selected='true']:hover td:first-child) {
   background-color: #d6ecfc !important;
 }
 

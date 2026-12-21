@@ -71,7 +71,7 @@ const isFormDirty = computed(() => {
 // =====================================================
 
 const formulatedFieldIds = computed(() =>
-  getFormulatedFieldIds(RSR_scheme)
+  getFormulatedFieldIds(RSR_scheme.fields)
 )
 
 // =====================================================
@@ -127,7 +127,7 @@ async function handleSaveForm() {
   try {
     const cleanPayload = stripFormulatedFields(
       formData.value,
-      RSR_scheme
+      RSR_scheme.fields
     )
 
     await updateData({
@@ -207,7 +207,7 @@ function handleResetForm() {
           v-if="selectedShipment"
           v-model="formData"
           :title="`Edited Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
-          :fields="RSR_scheme"
+          :fields="RSR_scheme.fields"
           :layout="tab_shipmentLayout"
           :disabled="false"
           :saving="isSaving"

@@ -96,7 +96,7 @@ function createShipmentPayload(shipmentNo) {
   })
 
   return createRecordFromScheme(
-    shipments_scheme,
+    shipments_scheme.fields,
     {
       id,
       ProjectID: activeProjectID.value,
@@ -293,7 +293,7 @@ defineExpose({
       v-model:search="searchText"
 
       :items="store.shipments"
-      :scheme="shipments_scheme"
+      :scheme="shipments_scheme.fields"
 
       :main-column="shipments_tableConfig.mainColumn"
 
@@ -324,7 +324,7 @@ defineExpose({
       fixed-header
       hover
       hide-default-footer
-      :items-per-page="-1"
+      :items-per-page="50"
 
       @update:visible-count="visibleRecordCount = $event"
 

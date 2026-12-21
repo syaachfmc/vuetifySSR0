@@ -121,7 +121,7 @@ function createShipmentPayload(shipmentNo) {
   })
 
   return createRecordFromScheme(
-    RSR_scheme,
+    RSR_scheme.fields,
     {
       id,
       ProjectID: activeProjectID.value,
@@ -313,61 +313,20 @@ defineExpose({
 <template>
   <div class="panel-workspace">
 
-    <GenericTable
-      ref="genericTableRef"
-
-      v-model:search="searchText"
-
-      :items="store.RSR"
-      :scheme="RSR_scheme"
-
-      :main-column="RSR_tableConfig.mainColumn"
-
-      :loading="RSR_loading"
-      :loading-text="RSR_tableConfig.loadingText"
-      :error="RSR_error"
-
-      :empty-text="'Tidak ada ' + RSR_sheetConfig.sheetName"
-      retry-text="Coba Lagi"
-
-      :title="RSR_tableConfig.title"
-      :subtitle="RSR_tableConfig.subtitle"
-
-      :record-count="visibleRecordCount"
-
-      :disable-delete="
-        !selectedRsr ||
+    <GenericTable ref="genericTableRef" v-model:search="searchText" :items="store.RSR" :scheme="RSR_scheme.fields"
+      :main-column="RSR_tableConfig.mainColumn" :loading="RSR_loading" :loading-text="RSR_tableConfig.loadingText"
+      :error="RSR_error" :empty-text="'Tidak ada ' + RSR_sheetConfig.sheetName" retry-text="Coba Lagi"
+      :title="RSR_tableConfig.title" :subtitle="RSR_tableConfig.subtitle" :record-count="visibleRecordCount"
+      :disable-delete="!selectedRsr ||
         isDeletingShipment
-      "
-
-      :item-value="RSR_tableConfig.itemValue"
-      :selected-id="store.selectedShipmentId"
-
-      :density="RSR_tableConfig.density"
-      :item-height="36"
-
-      height="100%"
-      fixed-header
-      hover
-      hide-default-footer
-      :items-per-page="-1"
-
-      @update:visible-count="visibleRecordCount = $event"
-
-      @row-click="handleRowClick"
-
-      @add="handleOpenAddDialog"
-      @delete="handleOpenDeleteDialog"
-
-      @refresh="handleRefreshShipment"
-      @retry="handleRefreshShipment"
-    >
+        " :item-value="RSR_tableConfig.itemValue" :selected-id="store.selectedShipmentId"
+      :density="RSR_tableConfig.density" :item-height="36" height="100%" fixed-header hover hide-default-footer
+      :items-per-page="50" @update:visible-count="visibleRecordCount = $event" @row-click="handleRowClick"
+      @add="handleOpenAddDialog" @delete="handleOpenDeleteDialog" @refresh="handleRefreshShipment"
+      @retry="handleRefreshShipment">
 
       <template #item.status="{ item }">
-        <StatusCell
-          :value="item.raw?.status"
-          :colors="RSR_tableConfig.statusColors"
-        />
+        <StatusCell :value="item.raw?.status" :colors="RSR_tableConfig.statusColors" />
       </template>
 
     </GenericTable>
@@ -375,25 +334,14 @@ defineExpose({
 
     <!-- ADD RSR DIALOG -->
 
-    <AddShipmentDialog
-      v-model="isAddDialogOpen"
-      :existing-shipment-nos="existingShipmentNos"
-      :project-id="activeProjectID"
-      :loading="isSavingShipment"
-      @submit="handleAddShipment"
-    />
+    <AddShipmentDialog v-model="isAddDialogOpen" :existing-shipment-nos="existingShipmentNos"
+      :project-id="activeProjectID" :loading="isSavingShipment" @submit="handleAddShipment" />
 
 
     <!-- DELETE RSR DIALOG -->
 
-    <ConfirmDeleteDialog
-      v-model="isDeleteDialogOpen"
-      title="Hapus RSR"
-      :item-label="deleteTargetLabel"
-      :project-id="activeProjectID"
-      :loading="isDeletingShipment"
-      @confirm="handleConfirmDeleteShipment"
-    />
+    <ConfirmDeleteDialog v-model="isDeleteDialogOpen" title="Hapus RSR" :item-label="deleteTargetLabel"
+      :project-id="activeProjectID" :loading="isDeletingShipment" @confirm="handleConfirmDeleteShipment" />
 
   </div>
 </template>
