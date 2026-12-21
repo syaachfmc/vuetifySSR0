@@ -1,10 +1,7 @@
-﻿
+﻿// File Name: ./stores/appStore.js
+
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-
-// =====================================================
-// DATA SOURCE
-// =====================================================
 
 import {
   shipments_data
@@ -14,101 +11,14 @@ import {
   RSR_data
 } from '../components/table/table_templates/Table_RSR/Data_RSR.js'
 
-
 export const useAppStore = defineStore('appStore', () => {
 
   // =====================================================
-  // SHIPMENTS DATA SOURCE
+  // SHARED DATA SOURCE
   // =====================================================
 
   const shipments = shipments_data
-  const selectedShipmentId = ref(null)
-
-  const selectedShipment = computed(() => {
-    const targetId = selectedShipmentId.value
-
-    if (targetId == null || targetId === '') return null
-
-    return (
-      shipments.value.find(
-        item => String(item.id) === String(targetId)
-      ) || null
-    )
-  })
-
-
-  // =====================================================
-  // RSR DATA SOURCE
-  // =====================================================
-
-  // Langsung menggunakan Ref dari Data_RSR.js.
-  // Tidak membuat ref baru agar tetap terhubung ke Google Sheets.
   const RSR = RSR_data
-
-  function addRsrRecord(newRecord) {
-    if (!newRecord?.id) {
-      console.error('addRsrRecord: RSR ID wajib diisi')
-      return
-    }
-
-    const exists = RSR.value.some(
-      item => String(item.id) === String(newRecord.id)
-    )
-
-    if (exists) {
-      console.warn('addRsrRecord: RSR sudah tersedia', newRecord.id)
-      return
-    }
-
-    RSR.value.push(newRecord)
-  }
-
-  function deleteRsrRecord(id) {
-    const targetId = String(id ?? '')
-
-    const index = RSR.value.findIndex(
-      item => String(item.id) === targetId
-    )
-
-    if (index === -1) return
-
-    RSR.value.splice(index, 1)
-
-    if (String(selectedShipmentId.value) === targetId) {
-      selectedShipmentId.value = null
-    }
-  }
-
-  function updateRsrRecord(updatedRecord) {
-    if (!updatedRecord?.id) return
-
-    const index = RSR.value.findIndex(
-      item => String(item.id) === String(updatedRecord.id)
-    )
-
-    if (index === -1) return
-
-    RSR.value[index] = {
-      ...RSR.value[index],
-      ...updatedRecord
-    }
-  }
-
-
-  // =====================================================
-  // PROJECT RESET
-  // =====================================================
-
-  function resetProjectState() {
-    selectedShipmentId.value = null
-    shipmentsFetched.value = false
-    lastShipmentFetchAt.value = null
-  }
-
-
-  // =====================================================
-  // CARGO ITEMS DATA SOURCE
-  // =====================================================
 
   const cargoItems = ref([
     {
@@ -145,14 +55,7 @@ export const useAppStore = defineStore('appStore', () => {
     }
   ])
 
-
-  // =====================================================
-  // LEGACY RSR RECORDS
-  // =====================================================
-
-  // Dipertahankan agar tidak merusak pemakaian di tab lain.
-  // Table_RSR sekarang menggunakan RSR dari Google Sheets.
-
+  // Legacy data, dipertahankan untuk kompatibilitas.
   const rsrRecords = ref([
     {
       rsrNo: 'RSR-LMB-001',
@@ -188,11 +91,6 @@ export const useAppStore = defineStore('appStore', () => {
     }
   ])
 
-
-  // =====================================================
-  // VENDORS DATA SOURCE
-  // =====================================================
-
   const vendors = ref([
     {
       code: 'VND-01',
@@ -222,7 +120,160 @@ export const useAppStore = defineStore('appStore', () => {
 
 
   // =====================================================
-  // CROSS-TAB SELECTION STATE
+  // GENERIC TABLE SELECTION
+  // =====================================================
+
+  const selectedRows = ref({})
+
+  function selectTableRow(tableId, id) {
+    if (!tableId) return
+
+    const next = { ...selectedRows.value }
+
+    if (id === null || id === undefined || id === '') {
+      delete next[tableId]
+    } else {
+      next[tableId] = id
+    }
+
+    // Jika parent Shipment berganti, bersihkan selection anak RSR
+    // agar form/detail tidak menampilkan record lama.
+    if (tableId === 'Tb_Shipments') {
+      const prevShipmentId = selectedRows.value['Tb_Shipments'] ?? null
+      const nextShipmentId = next['Tb_Shipments'] ?? null
+
+      if (String(prevShipmentId ?? '') !== String(nextShipmentId ?? '')) {
+        delete next['Tb_RSR']
+      }
+    }
+
+    selectedRows.value = next
+  }
+
+  function getSelectedRowId(tableId) {
+    return selectedRows.value[tableId] ?? null
+  }
+
+  function getSelectedRow(tableId, rows, itemValue = 'id') {
+    const selectedId = getSelectedRowId(tableId)
+
+    if (selectedId == null) return null
+
+    return (
+      (rows ?? []).find(
+        row => String(row?.[itemValue]) === String(selectedId)
+      ) ?? null
+    )
+  }
+
+
+  // =====================================================
+  // GENERIC FOREIGN KEY FILTER
+  // =====================================================
+
+  function filterRowsByForeignKeys(rows, fields = []) {
+    if (!Array.isArray(rows)) return []
+
+    const relations = (fields ?? [])
+      .filter(field => typeof field?.foreignKey === 'string' && field.foreignKey.trim())
+      .map(field => {
+        const [parentTableId, parentField] = field.foreignKey
+          .split('.')
+          .map(value => value.trim())
+
+        return {
+          childField: field.fieldID,
+          parentTableId,
+          parentField
+        }
+      })
+      .filter(relation =>
+        relation.childField &&
+        relation.parentTableId &&
+        relation.parentField
+      )
+
+    if (relations.length === 0) return rows
+
+    const activeRelations = relations.map(relation => ({
+      ...relation,
+      selectedId: getSelectedRowId(relation.parentTableId)
+    }))
+
+    if (
+      activeRelations.some(
+        relation =>
+          relation.selectedId === null ||
+          relation.selectedId === undefined ||
+          relation.selectedId === ''
+      )
+    ) {
+      return []
+    }
+
+    return rows.filter(row =>
+      activeRelations.every(relation =>
+        String(row?.[relation.childField] ?? '') ===
+        String(relation.selectedId)
+      )
+    )
+  }
+
+
+  // =====================================================
+  // SHIPMENT SELECTION COMPATIBILITY
+  // =====================================================
+
+  const selectedShipmentId = computed({
+    get() {
+      return getSelectedRowId('Tb_Shipments')
+    },
+
+    set(value) {
+      selectTableRow('Tb_Shipments', value)
+    }
+  })
+
+  const selectedShipment = computed(() =>
+    getSelectedRow(
+      'Tb_Shipments',
+      shipments.value
+    )
+  )
+
+  function selectShipment(id) {
+    selectTableRow('Tb_Shipments', id)
+  }
+
+
+  // =====================================================
+  // RSR SELECTION COMPATIBILITY
+  // =====================================================
+
+  const selectedRSRId = computed({
+    get() {
+      return getSelectedRowId('Tb_RSR')
+    },
+
+    set(value) {
+      selectTableRow('Tb_RSR', value)
+    }
+  })
+
+  const selectedRSR = computed(() =>
+    getSelectedRow(
+      'Tb_RSR',
+      RSR.value
+    )
+  )
+
+  function selectRSR(id) {
+    selectTableRow('Tb_RSR', id)
+  }
+
+
+  // =====================================================
+  // GENERIC FOREIGN KEY COMPUTED DATA
   // =====================================================
 
   const filteredCargoByShipment = computed(() => {
@@ -235,6 +286,7 @@ export const useAppStore = defineStore('appStore', () => {
     )
   })
 
+  // Legacy filter dipertahankan.
   const filteredRsrByShipment = computed(() => {
     const targetId = selectedShipmentId.value
 
@@ -250,26 +302,16 @@ export const useAppStore = defineStore('appStore', () => {
   // SHIPMENT ACTIONS
   // =====================================================
 
-  function selectShipment(id) {
-    if (id === null) {
-      selectedShipmentId.value = null
-      return
-    }
-
-    if (id === undefined || id === '') return
-
-    if (String(selectedShipmentId.value) === String(id)) return
-
-    selectedShipmentId.value = id
-  }
-
   function updateShipment(updatedRow) {
     const index = shipments.value.findIndex(
       item => String(item.id) === String(updatedRow.id)
     )
 
     if (index !== -1) {
-      shipments.value[index] = { ...updatedRow }
+      shipments.value[index] = {
+        ...shipments.value[index],
+        ...updatedRow
+      }
     }
   }
 
@@ -280,7 +322,7 @@ export const useAppStore = defineStore('appStore', () => {
     }
 
     shipments.value.push(newRow)
-    selectedShipmentId.value = newRow.id
+    selectTableRow('Tb_Shipments', newRow.id)
   }
 
   function deleteShipment(id) {
@@ -291,13 +333,87 @@ export const useAppStore = defineStore('appStore', () => {
     )
 
     if (String(selectedShipmentId.value) === targetId) {
-      selectedShipmentId.value =
+      selectTableRow(
+        'Tb_Shipments',
         shipments.value[0]?.id ?? null
+      )
     }
   }
 
+
+  // =====================================================
+  // RSR ACTIONS
+  // =====================================================
+
+  function addRsrRecord(newRecord) {
+    if (!newRecord?.id) {
+      console.error('addRsrRecord: RSR ID wajib diisi')
+      return
+    }
+
+    const exists = RSR.value.some(
+      item => String(item.id) === String(newRecord.id)
+    )
+
+    if (exists) {
+      console.warn('addRsrRecord: RSR sudah tersedia', newRecord.id)
+      return
+    }
+
+    RSR.value.push(newRecord)
+  }
+
+  function deleteRsrRecord(id) {
+    const targetId = String(id ?? '')
+
+    const index = RSR.value.findIndex(
+      item => String(item.id) === targetId
+    )
+
+    if (index === -1) return
+
+    RSR.value.splice(index, 1)
+
+    if (
+      String(getSelectedRowId('Tb_RSR') ?? '') === targetId
+    ) {
+      selectTableRow('Tb_RSR', null)
+    }
+  }
+
+  function updateRsrRecord(updatedRecord) {
+    if (!updatedRecord?.id) return
+
+    const index = RSR.value.findIndex(
+      item => String(item.id) === String(updatedRecord.id)
+    )
+
+    if (index === -1) return
+
+    RSR.value[index] = {
+      ...RSR.value[index],
+      ...updatedRecord
+    }
+  }
+
+
+  // =====================================================
+  // CARGO ACTIONS
+  // =====================================================
+
   function addCargoItem(item) {
     cargoItems.value.push(item)
+  }
+
+
+  // =====================================================
+  // PROJECT RESET
+  // =====================================================
+
+  function resetProjectState() {
+    selectedRows.value = {}
+    shipmentsFetched.value = false
+    lastShipmentFetchAt.value = null
   }
 
 
@@ -324,23 +440,37 @@ export const useAppStore = defineStore('appStore', () => {
   // =====================================================
 
   return {
-    // Shared data
+    // Data
     shipments,
     RSR,
     cargoItems,
     rsrRecords,
     vendors,
 
-    // Selection
+    // Generic selection
+    selectedRows,
+    selectTableRow,
+    getSelectedRowId,
+    getSelectedRow,
+
+    // Generic foreign key
+    filterRowsByForeignKeys,
+
+    // Shipment compatibility
     selectedShipmentId,
     selectedShipment,
+    selectShipment,
 
-    // Computed filters
+    // RSR compatibility
+    selectedRSRId,
+    selectedRSR,
+    selectRSR,
+
+    // Existing filters
     filteredCargoByShipment,
     filteredRsrByShipment,
 
     // Shipment actions
-    selectShipment,
     updateShipment,
     addShipment,
     deleteShipment,

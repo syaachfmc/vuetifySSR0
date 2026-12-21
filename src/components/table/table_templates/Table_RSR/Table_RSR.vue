@@ -1,12 +1,11 @@
-﻿<!-- File Name : ./components/table/table_templates/Table_RSR/Table_RSR.vue -->
-
+﻿<!-- File Name: ./components/table/table_templates/Table_RSR/Table_RSR.vue -->
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 
 import GenericTable from '../../table_maker/GenericTable.vue'
 import StatusCell from '../../table_maker/TableStatusCell.vue'
-import AddShipmentDialog from '../../../dialogs/AddShipmentDialog.vue'
+import AddDialog from '../../../dialogs/AddDialog.vue'
 import ConfirmDeleteDialog from '../../../dialogs/ConfirmDeleteDialog.vue'
 
 import { useAppStore } from '../../../../stores/appStore.js'
@@ -47,22 +46,38 @@ const visibleRecordCount = ref(0)
 
 
 // =====================================================
+// TABLE ID
+// =====================================================
+
+const tableId = RSR_scheme.tableId
+
+
+// =====================================================
+// GENERIC FOREIGN KEY FILTER
+// =====================================================
+
+// Tidak ada hardcode ShipmentID di sini.
+// Filter membaca metadata foreignKey dari RSR_scheme.fields.
+
+const filteredRsr = computed(() =>
+  store.filterRowsByForeignKeys(
+    store.RSR,
+    RSR_scheme.fields
+  )
+)
+
+
+// =====================================================
 // SELECTED RSR RECORD
 // =====================================================
 
-const selectedRsr = computed(() => {
-  const selectedId = store.selectedShipmentId
-
-  if (selectedId == null || selectedId === '') {
-    return null
-  }
-
-  return (
-    store.RSR.find(
-      row => String(row.id) === String(selectedId)
-    ) || null
+const selectedRsr = computed(() =>
+  store.getSelectedRow(
+    tableId,
+    store.RSR,
+    RSR_tableConfig.itemValue
   )
-})
+)
 
 
 // =====================================================
@@ -100,11 +115,16 @@ const isSavingShipment = ref(false)
 
 const existingShipmentNos = computed(() =>
   (store.RSR ?? [])
-    .map(row => row?.ShipmentNo)
+    .map(row => row?.RSRNo)
     .filter(Boolean)
 )
 
 function handleOpenAddDialog() {
+  if (!store.selectedShipmentId) {
+    notifyError('Pilih Shipment terlebih dahulu.')
+    return
+  }
+
   isAddDialogOpen.value = true
 }
 
@@ -113,9 +133,9 @@ function handleOpenAddDialog() {
 // CREATE RSR PAYLOAD
 // =====================================================
 
-function createShipmentPayload(shipmentNo) {
+function createRsrPayload(rsrNo) {
   const id = generateUniqueId({
-    prefix: 'SHP',
+    prefix: 'RSR',
     existingIds: (store.RSR ?? []).map(row => row?.id),
     length: 8
   })
@@ -125,7 +145,11 @@ function createShipmentPayload(shipmentNo) {
     {
       id,
       ProjectID: activeProjectID.value,
-      ShipmentNo: shipmentNo
+
+      // Foreign key berasal dari parent selection.
+      ShipmentID: store.selectedShipmentId,
+
+      RSRNo: rsrNo
     }
   )
 }
@@ -135,19 +159,27 @@ function createShipmentPayload(shipmentNo) {
 // SAVE RSR
 // =====================================================
 
-async function handleAddShipment({ ShipmentNo }) {
-  const cleanShipmentNo = String(
-    ShipmentNo ?? ''
-  ).trim()
+const existingRsrNos = computed(() =>
+  (store.RSR ?? [])
+    .map(row => row?.RSRNo)
+    .filter(Boolean)
+)
 
-  if (!cleanShipmentNo) return
+async function handleAddRsr({ RSRNo }) {
+  const cleanRsrNo = String(RSRNo ?? '').trim()
+  if (!cleanRsrNo) return
+
+  if (!cleanRsrNo) return
+
+  if (!store.selectedShipmentId) {
+    notifyError('Pilih Shipment terlebih dahulu.')
+    return
+  }
 
   isSavingShipment.value = true
 
   try {
-    const newRecord = createShipmentPayload(
-      cleanShipmentNo
-    )
+    const newRecord = createRsrPayload(cleanRsrNo)
 
     await postData({
       GsheetID: RSR_sheetConfig.GsheetID,
@@ -156,8 +188,10 @@ async function handleAddShipment({ ShipmentNo }) {
       data: newRecord
     })
 
-    // Masukkan ke DATA RSR, bukan DATA SHIPMENTS.
     store.addRsrRecord(newRecord)
+
+    // Selection RSR terpisah dari selection Shipment.
+    store.selectTableRow(tableId, newRecord.id)
 
     isAddDialogOpen.value = false
 
@@ -166,14 +200,14 @@ async function handleAddShipment({ ShipmentNo }) {
     await genericTableRef.value?.goToRow?.(
       newRecord.id,
       {
-        items: store.RSR,
+        items: filteredRsr.value,
         itemValue: RSR_tableConfig.itemValue,
         duration: 300
       }
     )
 
     notifySuccess(
-      `Shipment "${cleanShipmentNo}" berhasil ditambahkan ke Sheet.`
+      `RSR "${cleanRsrNo}" berhasil ditambahkan.`
     )
 
   } catch (error) {
@@ -201,8 +235,8 @@ const deleteTargetLabel = computed(() => {
 
   if (!row) return ''
 
-  return row.ShipmentNo
-    ? `${row.ShipmentNo} (${row.id})`
+  return row.RSRNo
+    ? `${row.RSRNo} (${row.id})`
     : String(row.id)
 })
 
@@ -236,7 +270,6 @@ async function handleConfirmDeleteShipment() {
       idColumn: RSR_tableConfig.itemValue
     })
 
-    // Hapus dari DATA RSR, bukan DATA SHIPMENTS.
     store.deleteRsrRecord(targetId)
 
     isDeleteDialogOpen.value = false
@@ -244,7 +277,7 @@ async function handleConfirmDeleteShipment() {
     emit('delete', targetRow)
 
     notifySuccess(
-      `Shipment "${deleteTargetLabel.value || targetId}" berhasil dihapus dari Sheet.`
+      `RSR "${deleteTargetLabel.value || targetId}" berhasil dihapus.`
     )
 
   } catch (error) {
@@ -313,35 +346,93 @@ defineExpose({
 <template>
   <div class="panel-workspace">
 
-    <GenericTable ref="genericTableRef" v-model:search="searchText" :items="store.RSR" :scheme="RSR_scheme.fields"
-      :main-column="RSR_tableConfig.mainColumn" :loading="RSR_loading" :loading-text="RSR_tableConfig.loadingText"
-      :error="RSR_error" :empty-text="'Tidak ada ' + RSR_sheetConfig.sheetName" retry-text="Coba Lagi"
-      :title="RSR_tableConfig.title" :subtitle="RSR_tableConfig.subtitle" :record-count="visibleRecordCount"
-      :disable-delete="!selectedRsr ||
+    <GenericTable
+      ref="genericTableRef"
+      v-model:search="searchText"
+
+      :items="filteredRsr"
+      :scheme="RSR_scheme.fields"
+
+      :main-column="RSR_tableConfig.mainColumn"
+
+      :loading="RSR_loading"
+      :loading-text="RSR_tableConfig.loadingText"
+      :error="RSR_error"
+
+      :empty-text="'Tidak ada ' + RSR_sheetConfig.sheetName"
+      retry-text="Coba Lagi"
+
+      :title="RSR_tableConfig.title"
+      :subtitle="RSR_tableConfig.subtitle"
+
+      :record-count="visibleRecordCount"
+
+      :disable-delete="
+        !selectedRsr ||
         isDeletingShipment
-        " :item-value="RSR_tableConfig.itemValue" :selected-id="store.selectedShipmentId"
-      :density="RSR_tableConfig.density" :item-height="36" height="100%" fixed-header hover hide-default-footer
-      :items-per-page="50" @update:visible-count="visibleRecordCount = $event" @row-click="handleRowClick"
-      @add="handleOpenAddDialog" @delete="handleOpenDeleteDialog" @refresh="handleRefreshShipment"
-      @retry="handleRefreshShipment">
+      "
+
+      :item-value="RSR_tableConfig.itemValue"
+
+      :selection-key="tableId"
+      :selected-id="store.getSelectedRowId(tableId)"
+
+      :density="RSR_tableConfig.density"
+      :item-height="36"
+
+      height="100%"
+      fixed-header
+      hover
+      hide-default-footer
+      :items-per-page="50"
+
+      @update:visible-count="visibleRecordCount = $event"
+      @row-click="handleRowClick"
+
+      @add="handleOpenAddDialog"
+      @delete="handleOpenDeleteDialog"
+      @refresh="handleRefreshShipment"
+      @retry="handleRefreshShipment"
+    >
 
       <template #item.status="{ item }">
-        <StatusCell :value="item.raw?.status" :colors="RSR_tableConfig.statusColors" />
+        <StatusCell
+          :value="item.raw?.status"
+          :colors="RSR_tableConfig.statusColors"
+        />
       </template>
 
     </GenericTable>
 
 
-    <!-- ADD RSR DIALOG -->
+    <!-- ADD   DIALOG -->
 
-    <AddShipmentDialog v-model="isAddDialogOpen" :existing-shipment-nos="existingShipmentNos"
-      :project-id="activeProjectID" :loading="isSavingShipment" @submit="handleAddShipment" />
+          <AddDialog
+            v-model="isAddDialogOpen"
+            title="Add New RSR"
+            icon="mdi-file-document-plus-outline"
+            field-key="RSRNo"
+            field-label="RSR No"
+            placeholder="Contoh: RSR-2026-001"
+            :existing-values="existingRsrNos"
+            required-message="Nomor RSR wajib diisi"
+            duplicate-message="Nomor RSR sudah ada di project ini"
+            :project-id="activeProjectID"
+            :loading="isSavingShipment"
+            @submit="handleAddRsr"
+      />
 
 
     <!-- DELETE RSR DIALOG -->
 
-    <ConfirmDeleteDialog v-model="isDeleteDialogOpen" title="Hapus RSR" :item-label="deleteTargetLabel"
-      :project-id="activeProjectID" :loading="isDeletingShipment" @confirm="handleConfirmDeleteShipment" />
+    <ConfirmDeleteDialog
+      v-model="isDeleteDialogOpen"
+      title="Hapus RSR"
+      :item-label="deleteTargetLabel"
+      :project-id="activeProjectID"
+      :loading="isDeletingShipment"
+      @confirm="handleConfirmDeleteShipment"
+    />
 
   </div>
 </template>

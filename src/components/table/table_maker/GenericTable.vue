@@ -1,5 +1,4 @@
-﻿<!-- File Name : ./components/table/table_maker/GenericTable.vue -->
-
+﻿<!-- File Name: ./components/table/table_maker/GenericTable.vue -->
 
 <script setup>
 import { computed, useSlots, ref, watch, nextTick } from 'vue'
@@ -48,7 +47,14 @@ const props = defineProps({
   recordCount: { type: Number, default: 0 },
   disableDelete: { type: Boolean, default: true },
   mainColumn: { type: String, default: '' },
-  syncScroll: { type: Boolean, default: true }
+  syncScroll: { type: Boolean, default: true },
+
+  // Table ID yang digunakan untuk selection.
+  // Kosong berarti selection global tidak diubah.
+  selectionKey: {
+    type: String,
+    default: ''
+  }
 })
 
 const emit = defineEmits([
@@ -94,10 +100,16 @@ function handleUpdateItemsPerPage(newLimit) {
   emit('update:itemsPerPage', newLimit)
 }
 
+
+// =====================================================
+// GENERIC SELECTION SCROLL
+// =====================================================
+
 watch(
-  () => store.selectedShipmentId,
-  async (selectedId) => {
+  () => props.selectedId,
+  async selectedId => {
     if (!props.syncScroll) return
+    if (!props.selectionKey) return
     if (isSelfRowClick) return
 
     if (
@@ -129,10 +141,16 @@ defineExpose({
   cancelScroll
 })
 
+
+// =====================================================
+// SEARCH
+// =====================================================
+
 const searchModel = computed({
   get() {
     return props.search
   },
+
   set(value) {
     emit('update:search', value)
   }
@@ -147,8 +165,15 @@ const errorMessage = computed(() => {
 const slots = useSlots()
 
 const forwardedSlotNames = computed(() =>
-  Object.keys(slots).filter(name => !['loading', 'no-data'].includes(name))
+  Object.keys(slots).filter(
+    name => !['loading', 'no-data'].includes(name)
+  )
 )
+
+
+// =====================================================
+// ROW CLICK
+// =====================================================
 
 function handleRowClick(...args) {
   const rowEvent = args[1]
@@ -159,9 +184,13 @@ function handleRowClick(...args) {
     rowEvent?.raw ??
     null
 
-  if (!row) return
+  if (!row) {
+    emit('row-click', ...args)
+    return
+  }
 
   const clickedId = row[props.itemValue]
+
   const hasValidId =
     clickedId !== null &&
     clickedId !== undefined &&
@@ -169,12 +198,21 @@ function handleRowClick(...args) {
 
   cancelScroll()
 
-  if (hasValidId && String(store.selectedShipmentId) !== String(clickedId)) {
-    isSelfRowClick = true
-    if (typeof store.selectShipment === 'function') {
-      store.selectShipment(clickedId)
-    } else {
-      store.selectedShipmentId = clickedId
+  // Selection hanya dilakukan jika tabel mempunyai selectionKey.
+  if (hasValidId && props.selectionKey) {
+    const currentSelectedId = store.getSelectedRowId(
+      props.selectionKey
+    )
+
+    if (
+      String(currentSelectedId ?? '') !== String(clickedId)
+    ) {
+      isSelfRowClick = true
+
+      store.selectTableRow(
+        props.selectionKey,
+        clickedId
+      )
     }
   }
 
@@ -184,6 +222,11 @@ function handleRowClick(...args) {
     isSelfRowClick = false
   })
 }
+
+
+// =====================================================
+// VISIBLE COUNT
+// =====================================================
 
 function handleVisibleCount(count) {
   emit('update:visible-count', count)
@@ -253,17 +296,32 @@ function handleVisibleCount(count) {
         </slot>
       </template>
 
-      <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">
-        <slot :name="slotName" v-bind="slotProps || {}" />
+      <template
+        v-for="slotName in forwardedSlotNames"
+        :key="slotName"
+        #[slotName]="slotProps"
+      >
+        <slot
+          :name="slotName"
+          v-bind="slotProps || {}"
+        />
       </template>
     </DataTable>
   </TablePanel>
 
-  <v-snackbar v-model="snackbar" :color="snackbarColor" location="bottom right" :timeout="4000">
+  <v-snackbar
+    v-model="snackbar"
+    :color="snackbarColor"
+    location="bottom right"
+    :timeout="4000"
+  >
     {{ snackbarMessage }}
 
     <template #actions>
-      <v-btn variant="text" @click="closeNotification">
+      <v-btn
+        variant="text"
+        @click="closeNotification"
+      >
         Tutup
       </v-btn>
     </template>

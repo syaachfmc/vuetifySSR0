@@ -1,12 +1,13 @@
-﻿<!-- File Name : ./components/table/table_templates/Table_Shipment/Table_Shipment.vue -->
-
+﻿<!-- File Name: ./components/table/table_templates/Table_Shipment/Table_Shipment.vue -->
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
+
 import GenericTable from '../../table_maker/GenericTable.vue'
 import StatusCell from '../../table_maker/TableStatusCell.vue'
-import AddShipmentDialog from '../../../dialogs/AddShipmentDialog.vue'
+import AddDialog from '../../../dialogs/AddDialog.vue'
 import ConfirmDeleteDialog from '../../../dialogs/ConfirmDeleteDialog.vue'
+
 import { useAppStore } from '../../../../stores/appStore.js'
 import { activeProjectID } from '../../../../config/projectConfig.js'
 
@@ -38,6 +39,13 @@ const emit = defineEmits([
 
 const searchText = ref('')
 const visibleRecordCount = ref(0)
+
+
+// =====================================================
+// TABLE ID
+// =====================================================
+
+const tableId = shipments_scheme.tableId
 
 
 // =====================================================
@@ -111,10 +119,7 @@ function createShipmentPayload(shipmentNo) {
 // =====================================================
 
 async function handleAddShipment({ ShipmentNo }) {
-  const cleanShipmentNo = String(
-    ShipmentNo ?? ''
-  ).trim()
-
+  const cleanShipmentNo = String(ShipmentNo ?? '').trim()
   if (!cleanShipmentNo) return
 
   isSavingShipment.value = true
@@ -132,6 +137,7 @@ async function handleAddShipment({ ShipmentNo }) {
     })
 
     store.addShipment(newRecord)
+
     isAddDialogOpen.value = false
 
     await nextTick()
@@ -213,6 +219,7 @@ async function handleConfirmDeleteShipment() {
     })
 
     store.deleteShipment(targetId)
+
     isDeleteDialogOpen.value = false
 
     emit('delete', targetRow)
@@ -315,6 +322,8 @@ defineExpose({
       "
 
       :item-value="shipments_tableConfig.itemValue"
+
+      :selection-key="tableId"
       :selected-id="store.selectedShipmentId"
 
       :density="shipments_tableConfig.density"
@@ -347,15 +356,22 @@ defineExpose({
     </GenericTable>
 
 
-    <!-- ADD SHIPMENT DIALOG -->
+    <!-- ADD  DIALOG -->
 
-    <AddShipmentDialog
-      v-model="isAddDialogOpen"
-      :existing-shipment-nos="existingShipmentNos"
-      :project-id="activeProjectID"
-      :loading="isSavingShipment"
-      @submit="handleAddShipment"
-    />
+        <AddDialog
+            v-model="isAddDialogOpen"
+            title="Add New Shipment"
+            icon="mdi-ferry"
+            field-key="ShipmentNo"
+            field-label="Shipment No"
+            placeholder="Contoh: SHP-2026-001"
+            :existing-values="existingShipmentNos"
+            required-message="Nomor shipment wajib diisi"
+            duplicate-message="Nomor shipment sudah ada di project ini"
+            :project-id="activeProjectID"
+            :loading="isSavingShipment"
+            @submit="handleAddShipment"
+        />
 
 
     <!-- DELETE SHIPMENT DIALOG -->
