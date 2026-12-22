@@ -14,6 +14,10 @@ defineProps({
     type: String,
     default: ''
   },
+  tableName: {
+    type: String,
+    default: 'Data'
+  },  
   recordCount: {
     type: Number,
     default: null
@@ -70,6 +74,7 @@ const emit = defineEmits([
     </div>
 
     <TableToolbar
+      :tableName="tableName"
       :search="search"
       :show-search="showSearch"
       :show-add="showAdd"

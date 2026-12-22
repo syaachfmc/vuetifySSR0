@@ -30,7 +30,12 @@ defineOptions({
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
-  scheme: { type: Array, default: () => [] },
+  scheme: {
+    type: Object,
+    default: () => ({
+      fields: []
+    })
+  },
   search: { type: String, default: '' },
   page: { type: Number, default: 1 },
   itemsPerPage: { type: Number, default: 25 },
@@ -234,35 +239,14 @@ function handleVisibleCount(count) {
 </script>
 
 <template>
-  <TablePanel
-    v-model:search="searchModel"
-    :title="title"
-    :subtitle="subtitle"
-    :record-count="recordCount"
-    :disable-delete="disableDelete"
-    @add="emit('add')"
-    @delete="emit('delete')"
-    @refresh="emit('refresh')"
-  >
-    <DataTable
-      ref="dataTableRef"
-      v-bind="$attrs"
-      :items="items"
-      :scheme="scheme"
-      :main-column="mainColumn"
-      :search="search"
-      :page="currentPage"
-      :items-per-page="currentItemsPerPage"
-      :loading="loading"
-      :loading-text="loadingText"
-      :item-value="itemValue"
-      :selected-id="selectedId"
-      :density="density"
-      @update:page="handleUpdatePage"
-      @update:items-per-page="handleUpdateItemsPerPage"
-      @row-click="handleRowClick"
-      @update:visible-count="handleVisibleCount"
-    >
+  <TablePanel v-model:search="searchModel" :title="title" :subtitle="subtitle" :tableName="scheme.sheetName"
+    :record-count="recordCount" :disable-delete="disableDelete" @add="emit('add')" @delete="emit('delete')"
+    @refresh="emit('refresh')">
+    <DataTable ref="dataTableRef" v-bind="$attrs" :items="items" :scheme="scheme" :main-column="mainColumn"
+      :search="search" :page="currentPage" :items-per-page="currentItemsPerPage" :loading="loading"
+      :loading-text="loadingText" :item-value="itemValue" :selected-id="selectedId" :density="density"
+      @update:page="handleUpdatePage" @update:items-per-page="handleUpdateItemsPerPage" @row-click="handleRowClick"
+      @update:visible-count="handleVisibleCount">
       <template #loading>
         <slot name="loading">
           <v-skeleton-loader type="table-row@5" />
@@ -280,48 +264,25 @@ function handleVisibleCount(count) {
               {{ errorMessage }}
             </div>
 
-            <v-btn
-              v-if="error"
-              size="small"
-              color="primary"
-              variant="text"
-              class="mt-2"
-              :loading="loading"
-              :disabled="loading"
-              @click="emit('retry')"
-            >
+            <v-btn v-if="error" size="small" color="primary" variant="text" class="mt-2" :loading="loading"
+              :disabled="loading" @click="emit('retry')">
               {{ retryText }}
             </v-btn>
           </div>
         </slot>
       </template>
 
-      <template
-        v-for="slotName in forwardedSlotNames"
-        :key="slotName"
-        #[slotName]="slotProps"
-      >
-        <slot
-          :name="slotName"
-          v-bind="slotProps || {}"
-        />
+      <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">
+        <slot :name="slotName" v-bind="slotProps || {}" />
       </template>
     </DataTable>
   </TablePanel>
 
-  <v-snackbar
-    v-model="snackbar"
-    :color="snackbarColor"
-    location="bottom right"
-    :timeout="4000"
-  >
+  <v-snackbar v-model="snackbar" :color="snackbarColor" location="bottom right" :timeout="4000">
     {{ snackbarMessage }}
 
     <template #actions>
-      <v-btn
-        variant="text"
-        @click="closeNotification"
-      >
+      <v-btn variant="text" @click="closeNotification">
         Tutup
       </v-btn>
     </template>

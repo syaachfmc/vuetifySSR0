@@ -351,7 +351,7 @@ defineExpose({
       v-model:search="searchText"
 
       :items="filteredRsr"
-      :scheme="RSR_scheme.fields"
+      :scheme="RSR_scheme"
 
       :main-column="RSR_tableConfig.mainColumn"
 

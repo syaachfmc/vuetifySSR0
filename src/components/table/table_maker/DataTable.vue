@@ -7,7 +7,12 @@ import { computed, ref, watch, nextTick, onBeforeUnmount, useSlots } from 'vue'
 const props = defineProps({
   items: { type: Array, default: () => [] },
   headers: { type: Array, default: () => [] },
-  scheme: { type: Array, default: () => [] },
+  scheme: {
+    type: Object,
+    default: () => ({
+      fields: []
+    })
+  },
   search: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   loadingText: { type: String, default: 'Loading data...' },
@@ -118,10 +123,10 @@ const indexedRows = computed(() => {
     return []
   }
 
-  const keys = props.scheme.length > 0
-    ? props.scheme
-        .filter(field => !field.tableHidden)
-        .map(field => field.fieldID)
+  const keys = props.scheme.fields.length > 0
+    ? props.scheme.fields
+      .filter(field => !field.tableHidden)
+      .map(field => field.fieldID)
     : props.headers.length > 0
       ? props.headers.map(header => header.key)
       : Object.keys(rows[0]?.raw ?? rows[0] ?? {})
@@ -251,7 +256,7 @@ function clearPendingClickGuard() {
 
 const schemeByFieldId = computed(() => {
   const map = new Map()
-  for (const field of props.scheme) {
+  for (const field of props.scheme.fields) {
     if (field?.fieldID) map.set(field.fieldID, field)
   }
   return map
@@ -260,8 +265,8 @@ const schemeByFieldId = computed(() => {
 const tableHeaders = computed(() => {
   let headers = []
 
-  if (props.scheme.length > 0) {
-    headers = props.scheme
+  if (props.scheme.fields.length > 0) {
+    headers = props.scheme.fields
       .filter(field => !field.tableHidden)
       .map(field => ({
         title: field.fieldTitle,
@@ -358,7 +363,7 @@ async function reapplyAllCustomWidths() {
 }
 
 watch(
-  () => props.scheme,
+  () => props.scheme.fields,
   () => {
     columnWidths.value = {}
   }
@@ -540,7 +545,7 @@ onBeforeUnmount(() => {
 // =====================================================
 
 const visibleSchemeFields = computed(() =>
-  props.scheme.filter(field => !field.tableHidden)
+  props.scheme.fields.filter(field => !field.tableHidden)
 )
 
 const numericFields = computed(() =>
@@ -690,79 +695,42 @@ defineExpose({
 
 <template>
   <div class="data-table-shell">
-    <v-data-table-virtual
-      ref="tableRef"
-      :class="{
-        'auto-width-table': true,
-        'has-frozen-column': Boolean(mainColumn)
-      }"
-      :items="items"
-      :headers="tableHeaders"
-      :search="search"
-      :loading="loading"
-      :loading-text="loadingText"
-      :item-value="itemValue"
-      :item-height="itemHeight"
-      :height="height"
-      :density="density"
-      :fixed-header="fixedHeader"
-      :hover="hover"
-      :row-props="getRowProps"
-      @pointerdown.capture="startColumnResize"
-      @dblclick.capture="autoFitColumn"
-      @click:row="handleRowClick"
-    >
+    <v-data-table-virtual ref="tableRef" :class="{
+      'auto-width-table': true,
+      'has-frozen-column': Boolean(mainColumn)
+    }" :items="items" :headers="tableHeaders" :search="search" :loading="loading" :loading-text="loadingText"
+      :item-value="itemValue" :item-height="itemHeight" :height="height" :density="density" :fixed-header="fixedHeader"
+      :hover="hover" :row-props="getRowProps" @pointerdown.capture="startColumnResize" @dblclick.capture="autoFitColumn"
+      @click:row="handleRowClick">
       <!-- MULTILINE -->
-      <template
-        v-for="field in multilineFields"
-        :key="field.fieldID"
-        #[`item.${field.fieldID}`]="{ item }"
-      >
+      <template v-for="field in multilineFields" :key="field.fieldID" #[`item.${field.fieldID}`]="{ item }">
         <div class="cell-scroll">
           {{ (item?.raw ?? item)?.[field.fieldID] ?? '-' }}
         </div>
       </template>
 
       <!-- LINK -->
-      <template
-        v-for="field in linkFields"
-        :key="field.fieldID"
-        #[`item.${field.fieldID}`]="{ item }"
-      >
+      <template v-for="field in linkFields" :key="field.fieldID" #[`item.${field.fieldID}`]="{ item }">
         <div class="cell-scroll">
           <v-tooltip text="Open document" location="top">
             <template #activator="{ props: tooltipProps }">
-              <v-icon
-                v-if="getSafeUrl((item?.raw ?? item)?.[field.fieldID])"
-                v-bind="tooltipProps"
-                icon="mdi-folder-open"
-                color="primary"
-                class="cursor-pointer"
-                size="24"
-                @click.stop="openLink((item?.raw ?? item)?.[field.fieldID])"
-              />
+              <v-icon v-if="getSafeUrl((item?.raw ?? item)?.[field.fieldID])" v-bind="tooltipProps"
+                icon="mdi-folder-open" color="primary" class="cursor-pointer" size="24"
+                @click.stop="openLink((item?.raw ?? item)?.[field.fieldID])" />
             </template>
           </v-tooltip>
         </div>
       </template>
 
       <!-- DATE -->
-      <template
-        v-for="field in dateFields"
-        :key="field.fieldID"
-        #[`item.${field.fieldID}`]="{ item }"
-      >
+      <template v-for="field in dateFields" :key="field.fieldID" #[`item.${field.fieldID}`]="{ item }">
         <div class="cell-scroll">
           {{ formatDate((item?.raw ?? item)?.[field.fieldID]) }}
         </div>
       </template>
 
       <!-- NUMERIC -->
-      <template
-        v-for="field in numericFields"
-        :key="field.fieldID"
-        #[`item.${field.fieldID}`]="{ item }"
-      >
+      <template v-for="field in numericFields" :key="field.fieldID" #[`item.${field.fieldID}`]="{ item }">
         <div class="cell-scroll numeric-cell">
           {{
             formatNumber(
@@ -774,43 +742,23 @@ defineExpose({
       </template>
 
       <!-- FORWARD CUSTOM SLOTS -->
-      <template
-        v-for="slotName in forwardedSlotNames"
-        :key="slotName"
-        #[slotName]="slotProps"
-      >
+      <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">
         <slot :name="slotName" v-bind="slotProps ?? {}" />
       </template>
     </v-data-table-virtual>
 
     <!-- CUSTOM PAGINATION BAR -->
-    <div
-      v-if="!hideDefaultFooter && filteredTotalItems > 0"
-      class="table-pagination-bar d-flex flex-wrap align-center justify-space-between ga-3 px-4 py-2 border-t"
-    >
+    <div v-if="!hideDefaultFooter && filteredTotalItems > 0"
+      class="table-pagination-bar d-flex flex-wrap align-center justify-space-between ga-3 px-4 py-2 border-t">
       <div class="d-flex align-center ga-2 text-caption text-medium-emphasis">
         <span>Rows per page:</span>
-        <v-select
-          :model-value="internalItemsPerPage"
-          :items="itemsPerPageOptions"
-          density="compact"
-          variant="outlined"
-          hide-details
-          class="rows-per-page-select"
-          @update:model-value="setItemsPerPage"
-        />
+        <v-select :model-value="internalItemsPerPage" :items="itemsPerPageOptions" density="compact" variant="outlined"
+          hide-details class="rows-per-page-select" @update:model-value="setItemsPerPage" />
         <span class="ms-2">{{ paginationRangeText }}</span>
       </div>
 
-      <v-pagination
-        :model-value="internalPage"
-        :length="pageCount"
-        :total-visible="5"
-        density="compact"
-        size="small"
-        rounded="circle"
-        @update:model-value="setPage"
-      />
+      <v-pagination :model-value="internalPage" :length="pageCount" :total-visible="5" density="compact" size="small"
+        rounded="circle" @update:model-value="setPage" />
     </div>
   </div>
 </template>
@@ -935,11 +883,9 @@ defineExpose({
 }
 
 .auto-width-table.has-frozen-column.v-table--hover :deep(tbody tr:hover td:first-child) {
-  background-color: color-mix(
-    in srgb,
-    rgb(var(--v-theme-on-surface)) 4%,
-    rgb(var(--v-theme-surface))
-  ) !important;
+  background-color: color-mix(in srgb,
+      rgb(var(--v-theme-on-surface)) 4%,
+      rgb(var(--v-theme-surface))) !important;
 }
 
 .auto-width-table.has-frozen-column :deep(tr.dt-row[data-selected='true'] td:first-child) {

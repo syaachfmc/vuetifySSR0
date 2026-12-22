@@ -1,10 +1,13 @@
 ﻿<!-- File Name : ./components/layout/ResizableSplitter.vue -->
 
-
-
 <script setup>
 defineProps({
-  isDragging: { type: Boolean, default: false }
+  isDragging: { type: Boolean, default: false },
+  orientation: {
+    type: String,
+    default: 'horizontal',
+    validator: (v) => ['horizontal', 'vertical'].includes(v)
+  }
 })
 
 const emit = defineEmits(['start-resize', 'reset-split'])
@@ -13,8 +16,12 @@ const emit = defineEmits(['start-resize', 'reset-split'])
 <template>
   <div
     class="resizable-splitter"
-    :class="{ 'is-dragging': isDragging }"
-    title="Drag untuk mengubah lebar panel (Double-click untuk reset)"
+    :class="[`is-${orientation}`, { 'is-dragging': isDragging }]"
+    :title="
+      orientation === 'vertical'
+        ? 'Drag untuk mengubah tinggi panel (Double-click untuk reset)'
+        : 'Drag untuk mengubah lebar panel (Double-click untuk reset)'
+    "
     @pointerdown="emit('start-resize', $event)"
     @dblclick="emit('reset-split')"
   >
@@ -41,6 +48,12 @@ const emit = defineEmits(['start-resize', 'reset-split'])
   border-radius: 4px;
 }
 
+.resizable-splitter.is-vertical {
+  cursor: row-resize;
+  width: 100%;
+  margin: 2px 0;
+}
+
 .resizable-splitter:hover,
 .resizable-splitter.is-dragging {
   background-color: rgba(25, 118, 210, 0.14);
@@ -54,6 +67,11 @@ const emit = defineEmits(['start-resize', 'reset-split'])
   background-color: #cbd5e1;
   border-radius: 4px;
   transition: background-color 0.15s ease;
+}
+
+.resizable-splitter.is-vertical .splitter-handle {
+  flex-direction: row;
+  padding: 2px 6px;
 }
 
 .resizable-splitter:hover .splitter-handle,

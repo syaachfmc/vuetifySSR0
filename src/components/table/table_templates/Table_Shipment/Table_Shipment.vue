@@ -300,7 +300,7 @@ defineExpose({
       v-model:search="searchText"
 
       :items="store.shipments"
-      :scheme="shipments_scheme.fields"
+      :scheme="shipments_scheme"
 
       :main-column="shipments_tableConfig.mainColumn"
 

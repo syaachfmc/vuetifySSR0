@@ -1,68 +1,114 @@
 ﻿// File Name : ./composables/useResizable.js
 
-
-
-import { ref, computed } from 'vue'
+import { ref, computed, onBeforeUnmount } from 'vue'
 
 export function useResizable({
+  direction = 'horizontal', // 'horizontal' | 'vertical'
+  initialPercent,
   initialLeftPercent = 55,
   minPercent = 20,
   maxPercent = 80
 } = {}) {
-  const leftPercent = ref(initialLeftPercent)
+  const isVertical = direction === 'vertical'
+  const startPercent = initialPercent ?? initialLeftPercent
+
+  const primaryPercent = ref(startPercent)
   const isDragging = ref(false)
   const containerRef = ref(null)
 
-  const rightPercent = computed(() => 100 - leftPercent.value)
+  let activeListeners = null
 
-  const leftPaneStyle = computed(() => ({
-    flex: `0 0 calc(${leftPercent.value}% - 4px)`,
-    minWidth: '0px'
-  }))
+  const secondaryPercent = computed(() => 100 - primaryPercent.value)
 
-  const rightPaneStyle = computed(() => ({
-    flex: `1 1 calc(${rightPercent.value}% - 4px)`,
-    minWidth: '0px'
-  }))
+  const leftPaneStyle = computed(() =>
+    isVertical
+      ? {
+          flex: `0 0 calc(${primaryPercent.value}% - 4px)`,
+          minHeight: '0px'
+        }
+      : {
+          flex: `0 0 calc(${primaryPercent.value}% - 4px)`,
+          minWidth: '0px'
+        }
+  )
+
+  const rightPaneStyle = computed(() =>
+    isVertical
+      ? {
+          flex: `1 1 calc(${secondaryPercent.value}% - 4px)`,
+          minHeight: '0px'
+        }
+      : {
+          flex: `1 1 calc(${secondaryPercent.value}% - 4px)`,
+          minWidth: '0px'
+        }
+  )
+
+  function cleanupListeners(pointerId, target) {
+    if (activeListeners) {
+      window.removeEventListener('pointermove', activeListeners.onPointerMove)
+      window.removeEventListener('pointerup', activeListeners.onPointerUp)
+      activeListeners = null
+    }
+    if (target && pointerId !== undefined) {
+      target.releasePointerCapture?.(pointerId)
+    }
+    document.body.style.cursor = ''
+    document.body.style.userSelect = ''
+  }
 
   function startResize(event) {
     if (!containerRef.value) return
+
+    cleanupListeners(event.pointerId, event.target)
     isDragging.value = true
 
-    // Mengunci pointer agar drag tetap mulus meski kursor keluar dari garis splitter
-    event.target.setPointerCapture?.(event.pointerId)
+    const captureTarget = event.target
+    const pointerId = event.pointerId
+    captureTarget.setPointerCapture?.(pointerId)
+
+    document.body.style.cursor = isVertical ? 'row-resize' : 'col-resize'
+    document.body.style.userSelect = 'none'
 
     const containerRect = containerRef.value.getBoundingClientRect()
 
     const onPointerMove = (moveEvent) => {
       if (!isDragging.value) return
-      const offsetX = moveEvent.clientX - containerRect.left
-      let newPercent = (offsetX / containerRect.width) * 100
 
-      // Clamp antara minPercent dan maxPercent
+      const offset = isVertical
+        ? moveEvent.clientY - containerRect.top
+        : moveEvent.clientX - containerRect.left
+      const total = isVertical ? containerRect.height : containerRect.width
+      if (!total) return
+
+      let newPercent = (offset / total) * 100
       newPercent = Math.max(minPercent, Math.min(maxPercent, newPercent))
-      leftPercent.value = Number(newPercent.toFixed(2))
+      primaryPercent.value = Number(newPercent.toFixed(2))
     }
 
-    const onPointerUp = (upEvent) => {
+    const onPointerUp = () => {
       isDragging.value = false
-      upEvent.target.releasePointerCapture?.(upEvent.pointerId)
-      window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerup', onPointerUp)
+      cleanupListeners(pointerId, captureTarget)
     }
 
+    activeListeners = { onPointerMove, onPointerUp }
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
   }
 
   function resetSplit() {
-    leftPercent.value = initialLeftPercent
+    primaryPercent.value = startPercent
   }
+
+  onBeforeUnmount(() => {
+    isDragging.value = false
+    cleanupListeners()
+  })
 
   return {
     containerRef,
-    leftPercent,
-    rightPercent,
+    leftPercent: primaryPercent,
+    rightPercent: secondaryPercent,
     isDragging,
     leftPaneStyle,
     rightPaneStyle,
