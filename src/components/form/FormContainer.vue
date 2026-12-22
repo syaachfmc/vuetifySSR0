@@ -3,7 +3,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useAppStore } from '../../stores/appStore.js'
 import UniversalInput from './UniversalInput.vue'
+const store = useAppStore()
 
 // =====================================================
 // PROPS
@@ -112,8 +114,16 @@ const gridItems = computed(() => {
       const field = fieldMap.get(cell)
 
       if (field && !field.inputHidden) {
+        const resolvedOptions =
+          Array.isArray(field.dropdownOptions) && field.dropdownOptions.length > 0
+            ? field.dropdownOptions
+            : store.getDropdownOptions(field.dropdownSource)
+
         items.push({
-          field,
+          field: {
+            ...field,
+            dropdownOptions: resolvedOptions
+          },
           row: rowIndex + 1,
           column: colIndex + 1,
           colspan

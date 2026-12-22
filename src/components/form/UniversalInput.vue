@@ -175,6 +175,22 @@ function updateValue(value) {
     @update:model-value="updateValue"
   />
 
+  <!-- COMBOBOX -->
+  <v-combobox
+      v-else-if="inputType === 'combobox'"
+      :model-value="modelValue"
+      :label="inputLabel"
+      :items="field.dropdownOptions || []"
+      :readonly="inputReadonly"
+      :disabled="inputDisabled"
+      :class="[inputClass, 'italic-hint']"
+      density="compact"
+      variant="outlined"
+      hide-details="auto"
+      :clearable="!inputReadonly"
+      @update:model-value="updateValue"
+    />
+
   <!-- FALLBACK -->
   <v-text-field
     v-else
@@ -189,6 +205,8 @@ function updateValue(value) {
     :clearable="!inputReadonly"
     @update:model-value="updateValue"
   />
+
+  
 </template>
 
 <style scoped>

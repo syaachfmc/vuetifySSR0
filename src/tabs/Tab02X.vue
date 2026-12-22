@@ -21,7 +21,8 @@ import {
 import {
   RSR_scheme,
   RSR_sheetConfig,
-  RSR_fetchData
+  RSR_fetchData,
+  RSR_tableConfig
 } from '../components/table/table_templates/Table_RSR/Data_RSR.js'
 
 import {
@@ -114,7 +115,13 @@ const shipmentFormulatedFieldIds = computed(() =>
 
 const selectedShipment = computed(() => store.selectedShipment)
 const selectedShipmentId = computed(() => store.selectedShipmentId)
-const selectedRSR = computed(() => store.selectedRSR)
+const selectedRSR = computed(() =>
+  store.getSelectedRow(
+    RSR_scheme.tableId,
+    store.RSR,
+    RSR_tableConfig.itemValue
+  )
+)
 
 watch(
   selectedShipment,
@@ -131,8 +138,6 @@ watch(
 )
 
 watch(selectedShipmentId, () => {
-  formData.value = {}
-  originalFormData.value = {}
   isShipmentReadOnly.value = true
 })
 
@@ -192,7 +197,7 @@ async function handleSaveForm() {
     })
 
     store.updateRsrRecord({
-      ...(store.selectedRSR || {}),
+      ...(selectedRSR.value || {}),
       ...cleanPayload,
       id: rowId
     })

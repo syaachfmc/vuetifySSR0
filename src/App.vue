@@ -1,8 +1,7 @@
 ﻿<!-- File Name : ./App.vue -->
 
-
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import GasActivityDialog from './components/dialogs/GasActivityDialog.vue'
 
 // =====================================================
@@ -39,7 +38,6 @@ import ResizableSplitter from './components/layout/ResizableSplitter.vue'
 
 import Table_Shipment from './components/table/table_templates/Table_Shipment/Table_Shipment.vue'
 
-import Tab01Shipments from './tabs/Tab01Shipments.vue'
 import Tab01X from './tabs/Tab01X.vue'
 import Tab02X from './tabs/Tab02X.vue'
 
@@ -56,6 +54,13 @@ const store = useAppStore()
 // Ref lokal dipisahkan dari activeProjectID agar
 // perubahan v-model tidak langsung mengubah konfigurasi global.
 const projectID = ref(activeProjectID.value)
+const isSwitchingProject = ref(false)
+
+watch(activeProjectID, (val) => {
+  if (val !== projectID.value) {
+    projectID.value = val
+  }
+})
 
 // =====================================================
 // RESIZABLE
@@ -87,13 +92,6 @@ const {
   removeTab
 } = useTabManager([
   {
-    id: 'tab-shipments',
-    title: '01. Shipments & Cargo',
-    icon: 'mdi-ferry',
-    component: Tab01Shipments,
-    closable: false
-  },
-  {
     id: 'Tab01X',
     title: 'Tab01X',
     icon: 'mdi-ferry',
@@ -120,7 +118,7 @@ function handleAddDynamicTab() {
     id: `tab-custom-${Date.now()}`,
     title: `0${count}. Custom View`,
     icon: 'mdi-table-plus',
-    component: Tab01Shipments,
+    component: Tab01X,
     closable: true
   })
 }
@@ -135,17 +133,11 @@ async function handleGlobalReload(targetProjectID = activeProjectID.value) {
       ProjectID: targetProjectID
     })
 
-    console.log('Global Reload Result:', result)
-
     if (result.failed > 0) {
-      console.error(
-        'Some Data Sources failed:',
-        result.errors
-      )
+      console.error('Some Data Sources failed:', result.errors)
     }
 
     return result
-
   } catch (error) {
     console.error('Global Reload Error:', error)
     return null
@@ -157,43 +149,41 @@ async function handleGlobalReload(targetProjectID = activeProjectID.value) {
 // =====================================================
 
 async function handleProjectChange(newProjectID) {
-  if (!newProjectID) return
-
-  if (newProjectID === activeProjectID.value) return
-
-  setActiveProjectID(newProjectID)
-
-  store.resetProjectState()
-
-  showSnackbar(
-    `Switching Project to ${newProjectID}. Loading data...`,
-    'info'
-  )
-
-  const result = await handleGlobalReload(newProjectID)
-
-  if (!result) {
-    showSnackbar(
-      `Gagal memuat data ProjectID ${newProjectID}`,
-      'error'
-    )
+  if (!newProjectID || newProjectID === activeProjectID.value || isSwitchingProject.value) {
     return
   }
 
-  if (result.failed > 0) {
+  isSwitchingProject.value = true
+
+  try {
+    setActiveProjectID(newProjectID)
+    store.resetProjectState()
+
     showSnackbar(
-      `Project ${newProjectID}: ${result.success} berhasil, ${result.failed} gagal.`,
-      'error'
+      `Switching Project to ${newProjectID}. Loading data...`,
+      'info'
     )
-    return
+
+    const result = await handleGlobalReload(newProjectID)
+
+    if (!result) {
+      showSnackbar(`Gagal memuat data ProjectID ${newProjectID}`, 'error')
+      return
+    }
+
+    if (result.failed > 0) {
+      showSnackbar(
+        `Project ${newProjectID}: ${result.success} berhasil, ${result.failed} gagal.`,
+        'error'
+      )
+      return
+    }
+
+    store.markShipmentsFetched()
+    showSnackbar(`Project ${newProjectID} berhasil dimuat.`, 'success')
+  } finally {
+    isSwitchingProject.value = false
   }
-
-  store.markShipmentsFetched()
-
-  showSnackbar(
-    `Project ${newProjectID} berhasil dimuat.`,
-    'success'
-  )
 }
 
 // =====================================================
@@ -201,18 +191,14 @@ async function handleProjectChange(newProjectID) {
 // =====================================================
 
 onMounted(async () => {
-  showSnackbar(
-    `Loading Project ${activeProjectID.value}...`,
-    'info'
-  )
+  const initialProjectID = activeProjectID.value
 
-  const result = await handleGlobalReload()
+  showSnackbar(`Loading Project ${initialProjectID}...`, 'info')
+
+  const result = await handleGlobalReload(initialProjectID)
 
   if (!result) {
-    showSnackbar(
-      'Gagal memuat data awal.',
-      'error'
-    )
+    showSnackbar('Gagal memuat data awal.', 'error')
     return
   }
 
@@ -225,11 +211,7 @@ onMounted(async () => {
   }
 
   store.markShipmentsFetched()
-
-  showSnackbar(
-    `Project ${activeProjectID.value} berhasil dimuat.`,
-    'success'
-  )
+  showSnackbar(`Project ${initialProjectID} berhasil dimuat.`, 'success')
 })
 
 // =====================================================
@@ -239,7 +221,7 @@ onMounted(async () => {
 const snackbar = ref(false)
 const snackbarMessage = ref('')
 const snackbarColor = ref('success')
-const snackbarTimeout = ref(3000)
+const snackbarTimeout = 3000
 
 function showSnackbar(message, color = 'success') {
   snackbarMessage.value = message
@@ -258,9 +240,10 @@ function showSnackbar(message, color = 'success') {
 
       <template #header>
         <AppHeader
-          title="LOGISTICSS DATA WORKSPACE"
+          title="LOGISTICS DATA WORKSPACE"
           subtitle="Modular Multi-Table & Resizable Workspace"
           v-model:projectID="projectID"
+          :disabled="isSwitchingProject"
           @update:projectID="handleProjectChange"
         >
           <template #actions>

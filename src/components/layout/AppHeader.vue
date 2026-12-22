@@ -1,7 +1,6 @@
 ﻿<!-- File Name : ./components/layout/AppHeader.vue -->
 
 
-
 <script setup>
 defineProps({
   title: { type: String, required: true },
@@ -9,6 +8,10 @@ defineProps({
   projectID: {
     type: String,
     default: '25-1808'
+  },
+  disabled: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -42,6 +45,7 @@ const projectOptions = [
         :model-value="projectID"
         @update:model-value="emit('update:projectID', $event)"
         :items="projectOptions"
+        :disabled="disabled"
         label="Project ID"
         variant="outlined"
         density="compact"
