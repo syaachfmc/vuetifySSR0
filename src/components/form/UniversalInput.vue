@@ -1,6 +1,5 @@
 ﻿<!-- File Name : ./components/form/UniversalInput.vue -->
 
-
 <script setup>
 import { computed } from 'vue'
 
@@ -17,6 +16,11 @@ const props = defineProps({
   field: {
     type: Object,
     required: true
+  },
+
+  rules: {
+    type: Array,
+    default: () => []
   }
 })
 
@@ -72,6 +76,7 @@ function updateValue(value) {
     :type="inputType === 'number' ? 'number' : 'text'"
     :readonly="inputReadonly"
     :disabled="inputDisabled"
+    :rules="rules"
     :class="[inputClass, 'italic-hint']"
     :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
     :persistent-hint="isFormulated"
@@ -89,6 +94,7 @@ function updateValue(value) {
     :label="inputLabel"
     :readonly="inputReadonly"
     :disabled="inputDisabled"
+    :rules="rules"
     :class="[inputClass, 'italic-hint']"
     :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
     :persistent-hint="isFormulated"
@@ -107,6 +113,7 @@ function updateValue(value) {
     :items="field.dropdownOptions || []"
     :readonly="inputReadonly"
     :disabled="inputDisabled"
+    :rules="rules"
     :class="[inputClass, 'italic-hint']"
     density="compact"
     variant="outlined"
@@ -123,6 +130,7 @@ function updateValue(value) {
     :items="field.dropdownOptions || []"
     :readonly="inputReadonly"
     :disabled="inputDisabled"
+    :rules="rules"
     :class="[inputClass, 'italic-hint']"
     density="compact"
     variant="outlined"
@@ -138,6 +146,7 @@ function updateValue(value) {
     :label="inputLabel"
     :readonly="inputReadonly"
     :disabled="inputDisabled"
+    :rules="rules"
     :class="[inputClass, 'italic-hint']"
     :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
     :persistent-hint="isFormulated"
@@ -177,27 +186,13 @@ function updateValue(value) {
 
   <!-- COMBOBOX -->
   <v-combobox
-      v-else-if="inputType === 'combobox'"
-      :model-value="modelValue"
-      :label="inputLabel"
-      :items="field.dropdownOptions || []"
-      :readonly="inputReadonly"
-      :disabled="inputDisabled"
-      :class="[inputClass, 'italic-hint']"
-      density="compact"
-      variant="outlined"
-      hide-details="auto"
-      :clearable="!inputReadonly"
-      @update:model-value="updateValue"
-    />
-
-  <!-- FALLBACK -->
-  <v-text-field
-    v-else
+    v-else-if="inputType === 'combobox'"
     :model-value="modelValue"
     :label="inputLabel"
+    :items="field.dropdownOptions || []"
     :readonly="inputReadonly"
     :disabled="inputDisabled"
+    :rules="rules"
     :class="[inputClass, 'italic-hint']"
     density="compact"
     variant="outlined"
@@ -206,7 +201,21 @@ function updateValue(value) {
     @update:model-value="updateValue"
   />
 
-  
+  <!-- FALLBACK -->
+  <v-text-field
+    v-else
+    :model-value="modelValue"
+    :label="inputLabel"
+    :readonly="inputReadonly"
+    :disabled="inputDisabled"
+    :rules="rules"
+    :class="[inputClass, 'italic-hint']"
+    density="compact"
+    variant="outlined"
+    hide-details="auto"
+    :clearable="!inputReadonly"
+    @update:model-value="updateValue"
+  />
 </template>
 
 <style scoped>

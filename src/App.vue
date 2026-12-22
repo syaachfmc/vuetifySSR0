@@ -385,6 +385,7 @@ function showSnackbar(message, color = 'success') {
   height: 100%;
   min-height: 0;
   min-width: 0;
+  gap: 10px;
 }
 
 .right-pane-content {

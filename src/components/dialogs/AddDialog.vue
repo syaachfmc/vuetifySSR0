@@ -1,7 +1,8 @@
 <!-- File Name : ./components/dialogs/AddDialog.vue -->
 
 <script setup>
-import { ref, watch, nextTick } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
+import UniversalInput from '../form/UniversalInput.vue'
 
 const props = defineProps({
   modelValue: {
@@ -31,6 +32,18 @@ const props = defineProps({
   placeholder: {
     type: String,
     default: ''
+  },
+  field: {
+    type: Object,
+    default: null
+  },
+  dropdownOptions: {
+    type: Array,
+    default: () => []
+  },
+  allowDuplicate: {
+    type: Boolean,
+    default: false
   },
   existingValues: {
     type: Array,
@@ -62,23 +75,47 @@ const emit = defineEmits([
 const formRef = ref(null)
 const inputValue = ref('')
 
-const rules = {
-  required: v => (v && String(v).trim().length > 0) || props.requiredMessage,
-  notDuplicate: v => {
-    if (!v) return true
+const resolvedField = computed(() => {
+  const base = props.field || {}
+  const options =
+    Array.isArray(props.dropdownOptions) && props.dropdownOptions.length > 0
+      ? props.dropdownOptions
+      : (base.dropdownOptions || [])
+
+  return {
+    ...base,
+    fieldID: base.fieldID || props.fieldKey,
+    fieldTitle: base.fieldTitle || props.fieldLabel,
+    inputComponent: base.inputComponent || 'text',
+    dropdownOptions: options,
+    disabled: Boolean(props.loading || base.disabled)
+  }
+})
+
+const isBooleanField = computed(() =>
+  ['checkbox', 'switch'].includes(resolvedField.value.inputComponent)
+)
+
+const rules = computed(() => [
+  v => {
+    if (isBooleanField.value) return true
+    return (v !== null && v !== undefined && String(v).trim().length > 0) || props.requiredMessage
+  },
+  v => {
+    if (props.allowDuplicate || isBooleanField.value || !v) return true
     const normalized = String(v).trim().toLowerCase()
     const isDup = (props.existingValues ?? []).some(
       existing => String(existing ?? '').trim().toLowerCase() === normalized
     )
     return !isDup || props.duplicateMessage
   }
-}
+])
 
 watch(
   () => props.modelValue,
   async isOpen => {
     if (isOpen) {
-      inputValue.value = ''
+      inputValue.value = isBooleanField.value ? false : ''
       await nextTick()
       formRef.value?.resetValidation()
     }
@@ -92,14 +129,18 @@ function closeDialog() {
 
 async function handleSave() {
   const result = await formRef.value?.validate?.()
-  if (!result?.valid) return
+  if (result && result.valid === false) return
 
-  const trimmed = String(inputValue.value ?? '').trim()
-  if (!trimmed) return
+  const rawVal = inputValue.value
+  const normalizedVal = isBooleanField.value
+    ? Boolean(rawVal)
+    : String(rawVal ?? '').trim()
+
+  if (!isBooleanField.value && !normalizedVal) return
 
   emit('submit', {
-    [props.fieldKey]: trimmed,
-    value: trimmed
+    [props.fieldKey]: normalizedVal,
+    value: normalizedVal
   })
 }
 </script>
@@ -107,7 +148,7 @@ async function handleSave() {
 <template>
   <v-dialog
     :model-value="modelValue"
-    max-width="420"
+    max-width="440"
     persistent
     @update:model-value="emit('update:modelValue', $event)"
   >
@@ -134,7 +175,16 @@ async function handleSave() {
 
       <v-card-text class="pt-4 pb-2">
         <v-form ref="formRef" @submit.prevent="handleSave">
+          <UniversalInput
+            v-if="field"
+            v-model="inputValue"
+            :field="resolvedField"
+            :rules="rules"
+            @keydown.esc.prevent="closeDialog"
+          />
+
           <v-text-field
+            v-else
             v-model="inputValue"
             :label="fieldLabel"
             :placeholder="placeholder"
@@ -144,7 +194,7 @@ async function handleSave() {
             autofocus
             clearable
             :disabled="loading"
-            :rules="[rules.required, rules.notDuplicate]"
+            :rules="rules"
             @keydown.esc.prevent="closeDialog"
           />
         </v-form>

@@ -28,7 +28,6 @@ import {
 import { generateUniqueId } from '../../../../utils/idGenerator.js'
 import { createRecordFromScheme } from '../../../../utils/recordGenerator.js'
 
-
 // =====================================================
 // STORE
 // =====================================================
@@ -44,20 +43,15 @@ const emit = defineEmits([
 const searchText = ref('')
 const visibleRecordCount = ref(0)
 
-
 // =====================================================
 // TABLE ID
 // =====================================================
 
 const tableId = RSR_scheme.tableId
 
-
 // =====================================================
 // GENERIC FOREIGN KEY FILTER
 // =====================================================
-
-// Tidak ada hardcode ShipmentID di sini.
-// Filter membaca metadata foreignKey dari RSR_scheme.fields.
 
 const filteredRsr = computed(() =>
   store.filterRowsByForeignKeys(
@@ -65,7 +59,6 @@ const filteredRsr = computed(() =>
     RSR_scheme.fields
   )
 )
-
 
 // =====================================================
 // SELECTED RSR RECORD
@@ -78,7 +71,6 @@ const selectedRsr = computed(() =>
     RSR_tableConfig.itemValue
   )
 )
-
 
 // =====================================================
 // NOTIFICATION HELPERS
@@ -105,7 +97,6 @@ function notifyInfo(message) {
   )
 }
 
-
 // =====================================================
 // ADD RSR HANDLER
 // =====================================================
@@ -113,11 +104,17 @@ function notifyInfo(message) {
 const isAddDialogOpen = ref(false)
 const isSavingShipment = ref(false)
 
-const existingShipmentNos = computed(() =>
-  (store.RSR ?? [])
-    .map(row => row?.RSRNo)
-    .filter(Boolean)
+const rsrNoField = computed(() =>
+  RSR_scheme.fields.find(f => f.fieldID === 'RSRNo') || null
 )
+
+const rsrNoOptions = computed(() => {
+  const field = rsrNoField.value
+  if (!field) return []
+  return Array.isArray(field.dropdownOptions) && field.dropdownOptions.length > 0
+    ? field.dropdownOptions
+    : store.getDropdownOptions(field.dropdownSource)
+})
 
 function handleOpenAddDialog() {
   if (!store.selectedShipmentId) {
@@ -127,7 +124,6 @@ function handleOpenAddDialog() {
 
   isAddDialogOpen.value = true
 }
-
 
 // =====================================================
 // CREATE RSR PAYLOAD
@@ -145,30 +141,18 @@ function createRsrPayload(rsrNo) {
     {
       id,
       ProjectID: activeProjectID.value,
-
-      // Foreign key berasal dari parent selection.
       ShipmentID: store.selectedShipmentId,
-
       RSRNo: rsrNo
     }
   )
 }
 
-
 // =====================================================
 // SAVE RSR
 // =====================================================
 
-const existingRsrNos = computed(() =>
-  (store.RSR ?? [])
-    .map(row => row?.RSRNo)
-    .filter(Boolean)
-)
-
 async function handleAddRsr({ RSRNo }) {
   const cleanRsrNo = String(RSRNo ?? '').trim()
-  if (!cleanRsrNo) return
-
   if (!cleanRsrNo) return
 
   if (!store.selectedShipmentId) {
@@ -189,8 +173,6 @@ async function handleAddRsr({ RSRNo }) {
     })
 
     store.addRsrRecord(newRecord)
-
-    // Selection RSR terpisah dari selection Shipment.
     store.selectTableRow(tableId, newRecord.id)
 
     isAddDialogOpen.value = false
@@ -209,19 +191,16 @@ async function handleAddRsr({ RSRNo }) {
     notifySuccess(
       `RSR "${cleanRsrNo}" berhasil ditambahkan.`
     )
-
   } catch (error) {
     console.error('Failed to add RSR:', error)
 
     notifyError(
       `Gagal menambah RSR: ${error.message || 'Unknown error'}`
     )
-
   } finally {
     isSavingShipment.value = false
   }
 }
-
 
 // =====================================================
 // DELETE SELECTED RSR HANDLER
@@ -248,7 +227,6 @@ function handleOpenDeleteDialog() {
 
   isDeleteDialogOpen.value = true
 }
-
 
 async function handleConfirmDeleteShipment() {
   const targetRow = selectedRsr.value
@@ -279,19 +257,16 @@ async function handleConfirmDeleteShipment() {
     notifySuccess(
       `RSR "${deleteTargetLabel.value || targetId}" berhasil dihapus.`
     )
-
   } catch (error) {
     console.error('Failed to delete RSR:', error)
 
     notifyError(
       `Gagal menghapus RSR: ${error.message || 'Unknown error'}`
     )
-
   } finally {
     isDeletingShipment.value = false
   }
 }
-
 
 // =====================================================
 // TABLE EVENTS & REFRESH
@@ -300,7 +275,6 @@ async function handleConfirmDeleteShipment() {
 function handleRowClick(event, payload) {
   emit('row-click', event, payload)
 }
-
 
 async function handleRefreshShipment() {
   try {
@@ -313,7 +287,6 @@ async function handleRefreshShipment() {
     notifySuccess(
       RSR_sheetConfig.sheetName + ' berhasil diperbarui.'
     )
-
   } catch (error) {
     console.error('Failed to refresh RSR:', error)
 
@@ -323,108 +296,80 @@ async function handleRefreshShipment() {
   }
 }
 
-
 // =====================================================
 // EXPOSE METHODS
 // =====================================================
 
 defineExpose({
   openAddDialog: handleOpenAddDialog,
-
   openDeleteDialog: handleOpenDeleteDialog,
-
   goToRow: (...args) =>
     genericTableRef.value?.goToRow?.(...args),
-
   cancelScroll: () =>
     genericTableRef.value?.cancelScroll?.()
 })
-
 </script>
-
 
 <template>
   <div class="panel-workspace">
-
     <GenericTable
       ref="genericTableRef"
       v-model:search="searchText"
-
       :items="filteredRsr"
       :scheme="RSR_scheme"
-
       :main-column="RSR_tableConfig.mainColumn"
-
       :loading="RSR_loading"
       :loading-text="RSR_tableConfig.loadingText"
       :error="RSR_error"
-
       :empty-text="'Tidak ada ' + RSR_sheetConfig.sheetName"
       retry-text="Coba Lagi"
-
       :title="RSR_tableConfig.title"
       :subtitle="RSR_tableConfig.subtitle"
-
       :record-count="visibleRecordCount"
-
-      :disable-delete="
-        !selectedRsr ||
-        isDeletingShipment
-      "
-
+      :disable-delete="!selectedRsr || isDeletingShipment"
       :item-value="RSR_tableConfig.itemValue"
-
       :selection-key="tableId"
       :selected-id="store.getSelectedRowId(tableId)"
-
       :density="RSR_tableConfig.density"
       :item-height="36"
-
       height="100%"
       fixed-header
       hover
       hide-default-footer
       :items-per-page="50"
-
       @update:visible-count="visibleRecordCount = $event"
       @row-click="handleRowClick"
-
       @add="handleOpenAddDialog"
       @delete="handleOpenDeleteDialog"
       @refresh="handleRefreshShipment"
       @retry="handleRefreshShipment"
     >
-
       <template #item.status="{ item }">
         <StatusCell
           :value="item.raw?.status"
           :colors="RSR_tableConfig.statusColors"
         />
       </template>
-
     </GenericTable>
 
-
-    <!-- ADD   DIALOG -->
-
-          <AddDialog
-            v-model="isAddDialogOpen"
-            title="Add New RSR"
-            icon="mdi-file-document-plus-outline"
-            field-key="RSRNo"
-            field-label="RSR No"
-            placeholder="Contoh: RSR-2026-001"
-            :existing-values="existingRsrNos"
-            required-message="Nomor RSR wajib diisi"
-            duplicate-message="Nomor RSR sudah ada di project ini"
-            :project-id="activeProjectID"
-            :loading="isSavingShipment"
-            @submit="handleAddRsr"
-      />
-
+    <!-- ADD DIALOG -->
+    <AddDialog
+      v-model="isAddDialogOpen"
+      title="Add New RSR"
+      icon="mdi-file-document-plus-outline"
+      field-key="RSRNo"
+      field-label="RSR No"
+      placeholder="Contoh: RSR-2026-001"
+      :field="rsrNoField"
+      :dropdown-options="rsrNoOptions"
+      :allow-duplicate="true"
+      required-message="Nomor RSR wajib diisi"
+      :project-id="activeProjectID"
+      :loading="isSavingShipment"
+      @submit="handleAddRsr"
+    />
 
     <!-- DELETE RSR DIALOG -->
-
     <ConfirmDeleteDialog
       v-model="isDeleteDialogOpen"
       title="Hapus RSR"
@@ -433,10 +378,8 @@ defineExpose({
       :loading="isDeletingShipment"
       @confirm="handleConfirmDeleteShipment"
     />
-
   </div>
 </template>
-
 
 <style scoped>
 .panel-workspace {
