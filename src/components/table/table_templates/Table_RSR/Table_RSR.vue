@@ -315,6 +315,7 @@ defineExpose({
     <GenericTable
       ref="genericTableRef"
       v-model:search="searchText"
+      :reset-search-on-items-change="true"
       :items="filteredRsr"
       :scheme="RSR_scheme"
       :main-column="RSR_tableConfig.mainColumn"

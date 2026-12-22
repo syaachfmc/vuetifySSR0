@@ -159,15 +159,20 @@ watch(
 // LAYOUT ARRAYS
 // =====================================================
 
+// ----------- Layout Array
+const tab_RSRLayout = [
+['RSRNo', '', 'RSRDate', '', 'Insured'],
+['RSRDescription', 'PhotosAtOrigin', 'RSRApprovedDate', '', ''],
+['PickupLocation', '', '', 'PhotosAtOrigin', '']
+]
+
+
 const tab_shipmentLayout = [
   ['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
   ['ShipmentDescription', '', 'SIDate', 'ShipmentType']
 ]
 
-const tab_RSRLayout = [
-  ['RSRNo', 'RSRDate', '', ''],
-  ['RSRDescription', '', '', '']
-]
+
 
 // =====================================================
 // HANDLER FUNCTIONS (RSR)

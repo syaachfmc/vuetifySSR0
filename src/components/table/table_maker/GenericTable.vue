@@ -59,8 +59,21 @@ const props = defineProps({
   selectionKey: {
     type: String,
     default: ''
-  }
+  },
+  resetSearchOnItemsChange: {
+  type: Boolean,
+  default: false
+}  
 })
+
+watch(
+  () => props.items,
+  () => {
+    if (props.resetSearchOnItemsChange) {
+      emit('update:search', '')
+    }
+  }
+)
 
 const emit = defineEmits([
   'update:search',
