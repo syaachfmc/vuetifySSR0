@@ -57,6 +57,44 @@ const inputClass = computed(() => ({
   'formulated-field': isFormulated.value
 }))
 
+// dateModelValue
+
+const dateModelValue = computed(() => {
+  const value = props.modelValue
+
+  if (value === null || value === undefined || value === '') {
+    return null
+  }
+
+  // Sudah berupa Date
+  if (value instanceof Date) {
+    return isNaN(value.getTime()) ? null : value
+  }
+
+  // Google Sheets date serial number
+  if (
+    (typeof value === 'number' || /^\d+(\.\d+)?$/.test(String(value))) &&
+    Number.isFinite(Number(value))
+  ) {
+    const serial = Number(value)
+    const date = new Date(1899, 11, 30)
+    date.setDate(date.getDate() + Math.floor(serial))
+
+    return date
+  }
+
+  // ISO date string: YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
+    const [year, month, day] = String(value).split('-').map(Number)
+    return new Date(year, month - 1, day)
+  }
+
+  const date = new Date(value)
+
+  return isNaN(date.getTime()) ? null : date
+})
+
+
 // =====================================================
 // UPDATE
 // =====================================================
@@ -68,42 +106,42 @@ function updateValue(value) {
 </script>
 
 <template>
-  <!-- TEXT / STRING / NUMBER -->
-  <v-text-field
-    v-if="['text', 'string', 'number'].includes(inputType)"
-    :model-value="modelValue"
-    :label="inputLabel"
-    :type="inputType === 'number' ? 'number' : 'text'"
-    :readonly="inputReadonly"
-    :disabled="inputDisabled"
-    :rules="rules"
-    :class="[inputClass, 'italic-hint']"
-    :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
-    :persistent-hint="isFormulated"
-    density="compact"
-    variant="underlined"
-    hide-details="auto"
-    :clearable="!inputReadonly"
-    @update:model-value="updateValue"
-  />
+ <!-- TEXT / STRING / NUMBER -->
+<v-text-field
+  v-if="['text', 'string', 'number'].includes(inputType)"
+  :model-value="modelValue"
+  :label="inputLabel"
+  :type="inputType === 'number' ? 'number' : 'text'"
+  :readonly="inputReadonly"
+  :disabled="inputDisabled"
+  :rules="rules"
+  :class="[inputClass, 'italic-hint']"
+  :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
+  :persistent-hint="isFormulated"
+  density="compact"
+  variant="underlined"
+  hide-details="auto"
+  :clearable="!inputReadonly"
+  @update:model-value="updateValue"
+/>
 
-  <!-- DATEPICKER -->
-  <v-date-input
-    v-else-if="inputType === 'datepicker'"
-    :model-value="modelValue"
-    :label="inputLabel"
-    :readonly="inputReadonly"
-    :disabled="inputDisabled"
-    :rules="rules"
-    :class="[inputClass, 'italic-hint']"
-    :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
-    :persistent-hint="isFormulated"
-    density="compact"
-    variant="underlined"
-    hide-details="auto"
-    :clearable="!inputReadonly"
-    @update:model-value="updateValue"
-  />
+<!-- DATEPICKER -->
+<v-date-input
+  v-else-if="inputType === 'datepicker'"
+  :model-value="dateModelValue"
+  :label="inputLabel"
+  :readonly="inputReadonly"
+  :disabled="inputDisabled"
+  :rules="rules"
+  :class="[inputClass, 'italic-hint']"
+  :hint="isFormulated ? 'Auto-calculated by Sheet formula' : field.fieldDescription"
+  :persistent-hint="isFormulated"
+  density="compact"
+  variant="underlined"
+  hide-details="auto"
+  :clearable="!inputReadonly"
+  @update:model-value="updateValue"
+/>
 
   <!-- SELECT -->
   <v-select

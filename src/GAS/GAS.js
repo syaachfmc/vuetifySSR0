@@ -1,6 +1,222 @@
 ﻿// File Name : ./GAS/GAS.js
 
 
+/**
+ * =========================================================
+ * CONFIGURATION
+ * =========================================================
+ */
+
+const SCRIPT_TIMEZONE = "Asia/Jakarta";
+
+
+/**
+ * =========================================================
+ * DATE HELPERS
+ * =========================================================
+ */
+
+/**
+ * Mengubah ISO date string menjadi Date object.
+ *
+ * ISO datetime akan dikonversi berdasarkan timezone project.
+ * Tanggal disimpan pada pukul 12:00 untuk menghindari
+ * pergeseran tanggal akibat batas tengah malam.
+ */
+function normalizeDateValue(value) {
+  if (value instanceof Date) {
+    if (isNaN(value.getTime())) return "";
+
+    value = Utilities.formatDate(
+      value,
+      SCRIPT_TIMEZONE,
+      "yyyy-MM-dd"
+    );
+  }
+
+  if (typeof value !== "string") {
+    return value;
+  }
+
+  const trimmed = value.trim();
+
+  const match = trimmed.match(
+    /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/
+  );
+
+  if (!match) {
+    return value;
+  }
+
+  let year;
+  let month;
+  let day;
+
+  if (trimmed.includes("T")) {
+    const parsedDate = new Date(trimmed);
+
+    if (isNaN(parsedDate.getTime())) {
+      return value;
+    }
+
+    const localDate = Utilities.formatDate(
+      parsedDate,
+      SCRIPT_TIMEZONE,
+      "yyyy-MM-dd"
+    );
+
+    const parts = localDate.split("-").map(Number);
+
+    year = parts[0];
+    month = parts[1];
+    day = parts[2];
+
+  } else {
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
+  }
+
+  // Validasi tanggal
+  const checkDate = new Date(
+    Date.UTC(year, month - 1, day)
+  );
+
+  if (
+    checkDate.getUTCFullYear() !== year ||
+    checkDate.getUTCMonth() !== month - 1 ||
+    checkDate.getUTCDate() !== day
+  ) {
+    return value;
+  }
+
+  return new Date(
+    year,
+    month - 1,
+    day,
+    12,
+    0,
+    0
+  );
+}
+
+
+/**
+ * Mengubah Date object menjadi Google Sheets serial number.
+ */
+function toSheetSerial(date) {
+  const localDate = Utilities.formatDate(
+    date,
+    SCRIPT_TIMEZONE,
+    "yyyy-MM-dd"
+  );
+
+  const parts = localDate.split("-").map(Number);
+
+  return String(
+    Math.floor(
+      Date.UTC(
+        parts[0],
+        parts[1] - 1,
+        parts[2]
+      ) / 86400000
+    ) + 25569
+  );
+}
+
+
+/**
+ * Memeriksa apakah nilai merupakan Date valid.
+ */
+function isDateValue(value) {
+  return (
+    value instanceof Date &&
+    !isNaN(value.getTime())
+  );
+}
+
+
+/**
+ * Normalisasi nilai sebelum disimpan ke Google Sheets.
+ *
+ * Boolean dan Number tetap mempertahankan tipe aslinya.
+ */
+function normalizeRowValue(value) {
+  if (value === undefined || value === null) {
+    return "";
+  }
+
+  return normalizeDateValue(value);
+}
+
+
+/**
+ * Normalisasi nilai setelah dibaca dari Google Sheets.
+ *
+ * Date   -> Sheet Serial String
+ * Boolean -> Boolean
+ * Number  -> Number
+ * String  -> String
+ * Empty   -> ""
+ */
+function normalizeReadValue(value) {
+  if (value === undefined || value === null) {
+    return "";
+  }
+
+  if (isDateValue(value)) {
+    return toSheetSerial(value);
+  }
+
+  // Jangan gunakan String(value) di sini.
+  // Pertahankan tipe data aslinya.
+  return value;
+}
+
+
+/**
+ * =========================================================
+ * COMMON HELPERS
+ * =========================================================
+ */
+
+/**
+ * Mengambil header sheet.
+ */
+function getSheetHeaders(sheet) {
+  const lastCol = sheet.getLastColumn();
+
+  if (lastCol < 1) {
+    throw new Error(
+      `Header di sheet "${sheet.getName()}" kosong`
+    );
+  }
+
+  return sheet
+    .getRange(1, 1, 1, lastCol)
+    .getValues()[0]
+    .map(header => String(header ?? "").trim());
+}
+
+
+/**
+ * Membuat Set untuk skipColumns.
+ */
+function getSkipSet(skipColumns) {
+  return new Set(
+    (Array.isArray(skipColumns) ? skipColumns : [])
+      .map(col => String(col).trim())
+      .filter(Boolean)
+  );
+}
+
+
+/**
+ * =========================================================
+ * GET DATA
+ * =========================================================
+ */
+
 function getData(ProjectID, GsheetID, sheetName) {
   if (!ProjectID || !GsheetID || !sheetName) {
     throw new Error(
@@ -12,7 +228,9 @@ function getData(ProjectID, GsheetID, sheetName) {
   const sheet = ss.getSheetByName(sheetName);
 
   if (!sheet) {
-    throw new Error(`Sheet "${sheetName}" tidak ditemukan`);
+    throw new Error(
+      `Sheet "${sheetName}" tidak ditemukan`
+    );
   }
 
   const lastRow = sheet.getLastRow();
@@ -22,12 +240,10 @@ function getData(ProjectID, GsheetID, sheetName) {
     return [];
   }
 
-  const headers = sheet
-    .getRange(1, 1, 1, lastCol)
-    .getValues()[0]
-    .map(h => String(h).trim());
+  const headers = getSheetHeaders(sheet);
 
-  const projectColIndex = headers.indexOf('ProjectID');
+  const projectColIndex = headers.indexOf("ProjectID");
+
   if (projectColIndex === -1) {
     throw new Error(
       `Kolom "ProjectID" tidak ditemukan di sheet "${sheetName}"`
@@ -38,27 +254,17 @@ function getData(ProjectID, GsheetID, sheetName) {
     .getRange(2, 1, lastRow - 1, lastCol)
     .getValues();
 
-  function toSheetSerial(date) {
-    return String(
-      Math.floor(
-        Date.UTC(
-          date.getFullYear(),
-          date.getMonth(),
-          date.getDate()
-        ) / 86400000
-      ) + 25569
-    );
-  }
-
   return values
     .filter(row => {
       const rowProjectID = String(
-        row[projectColIndex] ?? ''
+        row[projectColIndex] ?? ""
       ).trim();
 
-      return rowProjectID === String(ProjectID).trim()
-        && row[0] !== ''
-        && row[0] !== null;
+      return (
+        rowProjectID === String(ProjectID).trim() &&
+        row[0] !== "" &&
+        row[0] !== null
+      );
     })
     .map(row => {
       const obj = {};
@@ -66,32 +272,36 @@ function getData(ProjectID, GsheetID, sheetName) {
       headers.forEach((header, index) => {
         if (!header) return;
 
-        let value = row[index];
-
-        if (value instanceof Date && !isNaN(value)) {
-          value = toSheetSerial(value);
-        } else {
-          value = String(value ?? '');
-        }
-
-        obj[header] = value;
+        obj[header] = normalizeReadValue(row[index]);
       });
 
       return obj;
     });
 }
 
+
+/**
+ * =========================================================
+ * GET REQUEST
+ * =========================================================
+ */
+
 function doGet(e) {
   try {
-    const ProjectID = e.parameter.ProjectID;
-    const GsheetID = e.parameter.GsheetID;
-    const sheetName = e.parameter.sheetName;
+    const ProjectID = e?.parameter?.ProjectID;
+    const GsheetID = e?.parameter?.GsheetID;
+    const sheetName = e?.parameter?.sheetName;
 
-    const data = getData(ProjectID, GsheetID, sheetName);
+    const data = getData(
+      ProjectID,
+      GsheetID,
+      sheetName
+    );
 
     return ContentService
       .createTextOutput(JSON.stringify(data))
       .setMimeType(ContentService.MimeType.JSON);
+
   } catch (error) {
     return ContentService
       .createTextOutput(JSON.stringify({
@@ -102,16 +312,28 @@ function doGet(e) {
   }
 }
 
+
+/**
+ * =========================================================
+ * ADD DATA
+ * =========================================================
+ */
+
 function addData(payload = {}) {
-  const ProjectID = String(payload.ProjectID ?? "").trim();
-  const GsheetID = String(payload.GsheetID ?? "").trim();
-  const sheetName = String(payload.sheetName ?? "").trim();
+  const ProjectID = String(
+    payload.ProjectID ?? ""
+  ).trim();
+
+  const GsheetID = String(
+    payload.GsheetID ?? ""
+  ).trim();
+
+  const sheetName = String(
+    payload.sheetName ?? ""
+  ).trim();
+
   const rowData = payload.data;
-  const skipSet = new Set(
-    (Array.isArray(payload.skipColumns) ? payload.skipColumns : [])
-      .map(col => String(col).trim())
-      .filter(Boolean)
-  );
+  const skipSet = getSkipSet(payload.skipColumns);
 
   if (!ProjectID || !GsheetID || !sheetName) {
     throw new Error(
@@ -119,7 +341,11 @@ function addData(payload = {}) {
     );
   }
 
-  if (!rowData || typeof rowData !== "object" || Array.isArray(rowData)) {
+  if (
+    !rowData ||
+    typeof rowData !== "object" ||
+    Array.isArray(rowData)
+  ) {
     throw new Error("data wajib berupa object");
   }
 
@@ -131,20 +357,15 @@ function addData(payload = {}) {
     const sheet = ss.getSheetByName(sheetName);
 
     if (!sheet) {
-      throw new Error(`Sheet "${sheetName}" tidak ditemukan`);
+      throw new Error(
+        `Sheet "${sheetName}" tidak ditemukan`
+      );
     }
 
-    const lastCol = sheet.getLastColumn();
-    if (lastCol < 1) {
-      throw new Error(`Header di sheet "${sheetName}" kosong`);
-    }
-
-    const headers = sheet
-      .getRange(1, 1, 1, lastCol)
-      .getValues()[0]
-      .map(h => String(h).trim());
+    const headers = getSheetHeaders(sheet);
 
     const projectColIndex = headers.indexOf("ProjectID");
+
     if (projectColIndex === -1) {
       throw new Error(
         `Kolom "ProjectID" tidak ditemukan di sheet "${sheetName}"`
@@ -156,41 +377,88 @@ function addData(payload = {}) {
       ProjectID
     };
 
-    const newRow = headers.map(header => {
+    const dateColumns = [];
+
+    const newRow = headers.map((header, index) => {
       if (!header) return "";
-      if (header !== "id" && skipSet.has(header)) return "";
-      const val = normalizedRecord[header];
-      return val === undefined || val === null ? "" : val;
+
+      if (
+        header !== "id" &&
+        skipSet.has(header)
+      ) {
+        return "";
+      }
+
+      const value = normalizeRowValue(
+        normalizedRecord[header]
+      );
+
+      if (isDateValue(value)) {
+        dateColumns.push(index + 1);
+      }
+
+      return value;
     });
 
     if (String(newRow[0] ?? "").trim() === "") {
-      throw new Error("Nilai pada kolom pertama (id) tidak boleh kosong");
+      throw new Error(
+        "Nilai pada kolom pertama (id) tidak boleh kosong"
+      );
     }
 
     sheet.appendRow(newRow);
+
+    const newRowNumber = sheet.getLastRow();
+
+    // Format tanggal
+    dateColumns.forEach(col => {
+      sheet
+        .getRange(newRowNumber, col)
+        .setNumberFormat("dd mmm yyyy");
+    });
 
     return {
       success: true,
       message: "Data berhasil ditambahkan",
       record: normalizedRecord
     };
+
   } finally {
     lock.releaseLock();
   }
 }
 
+
+/**
+ * =========================================================
+ * UPDATE DATA
+ * =========================================================
+ */
+
 function updateData(payload = {}) {
-  const ProjectID = String(payload.ProjectID ?? "").trim();
-  const GsheetID = String(payload.GsheetID ?? "").trim();
-  const sheetName = String(payload.sheetName ?? "").trim();
-  const idColumn = String(payload.idColumn ?? "id").trim() || "id";
+  const ProjectID = String(
+    payload.ProjectID ?? ""
+  ).trim();
+
+  const GsheetID = String(
+    payload.GsheetID ?? ""
+  ).trim();
+
+  const sheetName = String(
+    payload.sheetName ?? ""
+  ).trim();
+
+  const idColumn = String(
+    payload.idColumn ?? "id"
+  ).trim() || "id";
+
   const rowData = payload.data;
-  const rowId = String(payload.id ?? rowData?.[idColumn] ?? "").trim();
-  const skipSet = new Set(
-    (Array.isArray(payload.skipColumns) ? payload.skipColumns : [])
-      .map(col => String(col).trim())
-      .filter(Boolean)
-  );
+
+  const rowId = String(
+    payload.id ?? rowData?.[idColumn] ?? ""
+  ).trim();
+
+  const skipSet = getSkipSet(payload.skipColumns);
 
   if (!ProjectID || !GsheetID || !sheetName) {
     throw new Error(
@@ -199,10 +467,16 @@ function updateData(payload = {}) {
   }
 
   if (!rowId) {
-    throw new Error(`Nilai "${idColumn}" wajib disediakan untuk updateData`);
+    throw new Error(
+      `Nilai "${idColumn}" wajib disediakan untuk updateData`
+    );
   }
 
-  if (!rowData || typeof rowData !== "object" || Array.isArray(rowData)) {
+  if (
+    !rowData ||
+    typeof rowData !== "object" ||
+    Array.isArray(rowData)
+  ) {
     throw new Error("data wajib berupa object");
   }
 
@@ -214,7 +488,9 @@ function updateData(payload = {}) {
     const sheet = ss.getSheetByName(sheetName);
 
     if (!sheet) {
-      throw new Error(`Sheet "${sheetName}" tidak ditemukan`);
+      throw new Error(
+        `Sheet "${sheetName}" tidak ditemukan`
+      );
     }
 
     const lastRow = sheet.getLastRow();
@@ -224,12 +500,10 @@ function updateData(payload = {}) {
       throw new Error("Data tidak ditemukan di sheet");
     }
 
-    const headers = sheet
-      .getRange(1, 1, 1, lastCol)
-      .getValues()[0]
-      .map(h => String(h).trim());
+    const headers = getSheetHeaders(sheet);
 
     const projectColIndex = headers.indexOf("ProjectID");
+
     if (projectColIndex === -1) {
       throw new Error(
         `Kolom "ProjectID" tidak ditemukan di sheet "${sheetName}"`
@@ -237,6 +511,7 @@ function updateData(payload = {}) {
     }
 
     const idColIndex = headers.indexOf(idColumn);
+
     if (idColIndex === -1) {
       throw new Error(
         `Kolom "${idColumn}" tidak ditemukan di sheet "${sheetName}"`
@@ -250,10 +525,18 @@ function updateData(payload = {}) {
     let targetRowIndex = -1;
 
     for (let i = 0; i < values.length; i++) {
-      const rowProjectId = String(values[i][projectColIndex] ?? "").trim();
-      const currentId = String(values[i][idColIndex] ?? "").trim();
+      const rowProjectId = String(
+        values[i][projectColIndex] ?? ""
+      ).trim();
 
-      if (rowProjectId === ProjectID && currentId === rowId) {
+      const currentId = String(
+        values[i][idColIndex] ?? ""
+      ).trim();
+
+      if (
+        rowProjectId === ProjectID &&
+        currentId === rowId
+      ) {
         targetRowIndex = i;
         break;
       }
@@ -266,26 +549,62 @@ function updateData(payload = {}) {
     }
 
     const existingRow = values[targetRowIndex];
+
     const normalizedRecord = {
       ...rowData,
       ProjectID,
       [idColumn]: rowId
     };
 
+    const dateColumns = [];
+
     const updatedRow = headers.map((header, colIdx) => {
-      if (!header) return existingRow[colIdx];
-      if (header !== idColumn && skipSet.has(header)) {
+      if (!header) {
         return existingRow[colIdx];
       }
-      if (!Object.prototype.hasOwnProperty.call(normalizedRecord, header)) {
+
+      // Pertahankan formula atau nilai kolom yang di-skip.
+      if (
+        header !== idColumn &&
+        skipSet.has(header)
+      ) {
         return existingRow[colIdx];
       }
-      const val = normalizedRecord[header];
-      return val === undefined || val === null ? "" : val;
+
+      // Pertahankan nilai lama jika field tidak dikirim.
+      if (
+        !Object.prototype.hasOwnProperty.call(
+          normalizedRecord,
+          header
+        )
+      ) {
+        return existingRow[colIdx];
+      }
+
+      const value = normalizeRowValue(
+        normalizedRecord[header]
+      );
+
+      if (isDateValue(value)) {
+        dateColumns.push(colIdx + 1);
+      }
+
+      // false dan 0 tetap dipertahankan.
+      return value;
     });
 
     const targetRowNumber = targetRowIndex + 2;
-    sheet.getRange(targetRowNumber, 1, 1, lastCol).setValues([updatedRow]);
+
+    sheet
+      .getRange(targetRowNumber, 1, 1, lastCol)
+      .setValues([updatedRow]);
+
+    // Format tanggal
+    dateColumns.forEach(col => {
+      sheet
+        .getRange(targetRowNumber, col)
+        .setNumberFormat("dd mmm yyyy");
+    });
 
     return {
       success: true,
@@ -294,17 +613,39 @@ function updateData(payload = {}) {
       updatedRow: targetRowNumber,
       record: normalizedRecord
     };
+
   } finally {
     lock.releaseLock();
   }
 }
 
+
+/**
+ * =========================================================
+ * DELETE DATA
+ * =========================================================
+ */
+
 function deleteData(payload = {}) {
-  const ProjectID = String(payload.ProjectID ?? "").trim();
-  const GsheetID = String(payload.GsheetID ?? "").trim();
-  const sheetName = String(payload.sheetName ?? "").trim();
-  const idColumn = String(payload.idColumn ?? "id").trim() || "id";
-  const rowId = String(payload.id ?? payload.data?.id ?? "").trim();
+  const ProjectID = String(
+    payload.ProjectID ?? ""
+  ).trim();
+
+  const GsheetID = String(
+    payload.GsheetID ?? ""
+  ).trim();
+
+  const sheetName = String(
+    payload.sheetName ?? ""
+  ).trim();
+
+  const idColumn = String(
+    payload.idColumn ?? "id"
+  ).trim() || "id";
+
+  const rowId = String(
+    payload.id ?? payload.data?.[idColumn] ?? ""
+  ).trim();
 
   if (!ProjectID || !GsheetID || !sheetName) {
     throw new Error(
@@ -313,7 +654,9 @@ function deleteData(payload = {}) {
   }
 
   if (!rowId) {
-    throw new Error("id data yang akan dihapus wajib disediakan");
+    throw new Error(
+      "id data yang akan dihapus wajib disediakan"
+    );
   }
 
   const lock = LockService.getScriptLock();
@@ -324,7 +667,9 @@ function deleteData(payload = {}) {
     const sheet = ss.getSheetByName(sheetName);
 
     if (!sheet) {
-      throw new Error(`Sheet "${sheetName}" tidak ditemukan`);
+      throw new Error(
+        `Sheet "${sheetName}" tidak ditemukan`
+      );
     }
 
     const lastRow = sheet.getLastRow();
@@ -334,12 +679,10 @@ function deleteData(payload = {}) {
       throw new Error("Data tidak ditemukan di sheet");
     }
 
-    const headers = sheet
-      .getRange(1, 1, 1, lastCol)
-      .getValues()[0]
-      .map(h => String(h).trim());
+    const headers = getSheetHeaders(sheet);
 
     const projectColIndex = headers.indexOf("ProjectID");
+
     if (projectColIndex === -1) {
       throw new Error(
         `Kolom "ProjectID" tidak ditemukan di sheet "${sheetName}"`
@@ -347,6 +690,7 @@ function deleteData(payload = {}) {
     }
 
     const idColIndex = headers.indexOf(idColumn);
+
     if (idColIndex === -1) {
       throw new Error(
         `Kolom "${idColumn}" tidak ditemukan di sheet "${sheetName}"`
@@ -360,10 +704,18 @@ function deleteData(payload = {}) {
     let targetRowNumber = -1;
 
     for (let i = 0; i < values.length; i++) {
-      const rowProjectId = String(values[i][projectColIndex] ?? "").trim();
-      const currentId = String(values[i][idColIndex] ?? "").trim();
+      const rowProjectId = String(
+        values[i][projectColIndex] ?? ""
+      ).trim();
 
-      if (rowProjectId === ProjectID && currentId === rowId) {
+      const currentId = String(
+        values[i][idColIndex] ?? ""
+      ).trim();
+
+      if (
+        rowProjectId === ProjectID &&
+        currentId === rowId
+      ) {
         targetRowNumber = i + 2;
         break;
       }
@@ -383,22 +735,37 @@ function deleteData(payload = {}) {
       deletedId: rowId,
       deletedRow: targetRowNumber
     };
+
   } finally {
     lock.releaseLock();
   }
 }
+
+
+/**
+ * =========================================================
+ * POST REQUEST
+ * =========================================================
+ */
 
 function doPost(e) {
   try {
     const rawBody = e?.postData?.contents ?? "{}";
     const body = JSON.parse(rawBody);
 
-    const action = String(body.action ?? "add").trim().toLowerCase();
+    const action = String(
+      body.action ?? "add"
+    ).trim().toLowerCase();
 
     const commonPayload = {
-      ProjectID: body.ProjectID ?? e?.parameter?.ProjectID,
-      GsheetID: body.GsheetID ?? e?.parameter?.GsheetID,
-      sheetName: body.sheetName ?? e?.parameter?.sheetName
+      ProjectID:
+        body.ProjectID ?? e?.parameter?.ProjectID,
+
+      GsheetID:
+        body.GsheetID ?? e?.parameter?.GsheetID,
+
+      sheetName:
+        body.sheetName ?? e?.parameter?.sheetName
     };
 
     let result;
@@ -410,6 +777,7 @@ function doPost(e) {
         idColumn: body.idColumn ?? "id",
         data: body.data
       });
+
     } else if (action === "update") {
       result = updateData({
         ...commonPayload,
@@ -418,17 +786,24 @@ function doPost(e) {
         skipColumns: body.skipColumns ?? [],
         data: body.data ?? body
       });
-    } else {
+
+    } else if (action === "add") {
       result = addData({
         ...commonPayload,
         skipColumns: body.skipColumns ?? [],
         data: body.data ?? body
       });
+
+    } else {
+      throw new Error(
+        `Action "${action}" tidak dikenal`
+      );
     }
 
     return ContentService
       .createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
+
   } catch (error) {
     return ContentService
       .createTextOutput(JSON.stringify({

@@ -4,7 +4,7 @@
 
 import { createDataSource } from '../../../../dataSource/dataFactory.js'
 
-export const RSR_scheme =
+export const RSR_scheme = 
 
 {
     sheetName: '📑RSR Data',
@@ -26,6 +26,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'ProjectID',
@@ -42,6 +48,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'ShipmentID',
@@ -58,6 +70,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: 'Tb_Shipments.id',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'RSRNo',
@@ -74,6 +92,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: 'Tb_RSR.RSRNo',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'RSRDate',
@@ -90,6 +114,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'RSRDescription',
@@ -106,6 +136,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'RSRApprovedDate',
@@ -122,6 +158,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'DeliveryTerm',
@@ -138,6 +180,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'DeliveryTermLocationName',
@@ -154,6 +202,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'Insured',
@@ -170,6 +224,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'CargoReadyDate',
@@ -186,6 +246,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'EstimatedPickupDate',
@@ -202,6 +268,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PickupPIC',
@@ -218,6 +290,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PickupPICPhone',
@@ -234,6 +312,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PickupPICEmail',
@@ -250,6 +334,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PickupLocation',
@@ -266,6 +356,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PickupAddress',
@@ -282,6 +378,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PackingListNo',
@@ -298,6 +400,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PackingListDate',
@@ -314,6 +422,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'GrossWeight',
@@ -330,6 +444,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'Volume',
@@ -346,6 +466,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PONo',
@@ -362,6 +488,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'CommercialInvoiceNo',
@@ -378,6 +510,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'CommercialInvoiceDate',
@@ -394,6 +532,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'CommercialInvoiceValue',
@@ -410,6 +554,12 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PhotosAtOrigin',
@@ -426,8 +576,14 @@ export const RSR_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
-    ]
+      ]
     }
 
 

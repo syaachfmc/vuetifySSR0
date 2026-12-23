@@ -25,6 +25,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'ProjectID',
@@ -41,6 +47,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'ShipmentNo',
@@ -57,6 +69,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: 'Tb_Shipments.ShipmentNo',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'MasterRef',
@@ -73,6 +91,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'CombinedShipmentCode',
@@ -89,6 +113,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'block',
+            },
         },
         {
             fieldID: 'SIDate',
@@ -105,6 +135,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ShipmentDescription',
@@ -121,6 +157,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ShipmentType',
@@ -137,6 +179,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'write',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ShipmentArrangedBy',
@@ -153,6 +201,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PONo',
@@ -169,13 +223,19 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'POAddendum',
             fieldTitle: 'PO Addendum',
             fieldDescription: 'PO Addendum',
             fieldType: 'string',
-            tableComponent: 'integer',
+            tableComponent: 'text',
             tableHidden: false,
             inputComponent: 'text',
             inputHidden: false,
@@ -185,6 +245,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ShipperName',
@@ -201,6 +267,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ShipperAddress',
@@ -217,6 +289,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ConsigneeName',
@@ -233,6 +311,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ConsigneeAddress',
@@ -249,6 +333,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'NotifyParty1Name',
@@ -265,6 +355,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'NotifyParty1Address',
@@ -281,6 +377,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'NotifyParty2Name',
@@ -297,6 +399,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'NotifyParty2Address',
@@ -313,6 +421,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ForwarderName',
@@ -329,6 +443,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ForwarderAddress',
@@ -345,6 +465,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ForwardersAgentName',
@@ -361,6 +487,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ForwardersAgentAddress',
@@ -377,6 +509,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ForwardersAgentEmail',
@@ -393,6 +531,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ForwardersAgentPhone',
@@ -409,6 +553,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'DeliveryTermCountryName',
@@ -425,6 +575,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'ShipmentMode',
@@ -441,6 +597,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'PortofLoading',
@@ -457,6 +619,12 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
         {
             fieldID: 'Files',
@@ -473,8 +641,14 @@ export const shipments_scheme =
             inputDefaultWidth: '',
             dropdownSource: '',
             foreignKey: '',
+            permission: {
+                admin: 'write',
+                internal: 'read',
+                forwarder: 'read',
+                vendor: 'read',
+            },
         },
-    ]
+      ]
     }
 
 
