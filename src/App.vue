@@ -252,6 +252,9 @@ function showSnackbar(message, color = 'success') {
               variant="tonal"
               size="small"
               prepend-icon="mdi-link-variant"
+              :disabled="!store.selectedShipment"
+              class="cursor-pointer"
+              @click="store.requestFocusActiveShipment()"
             >
               Active Shipment:
               {{ store.selectedShipment?.['ShipmentNo'] ?? 'None' }}

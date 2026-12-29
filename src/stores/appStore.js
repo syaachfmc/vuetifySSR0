@@ -257,9 +257,8 @@ export const useAppStore = defineStore('appStore', () => {
     selectedRows.value = {}
     shipmentsFetched.value = false
     lastShipmentFetchAt.value = null
+    focusShipmentNonce.value = 0
   }
-
-
 
   // =====================================================
   // GENERIC DROPDOWN OPTIONS
@@ -312,6 +311,17 @@ export const useAppStore = defineStore('appStore', () => {
   }
 
   // =====================================================
+  // FOCUS SHIPMENT ROW
+  // =====================================================
+
+  const focusShipmentNonce = ref(0)
+
+  function requestFocusActiveShipment() {
+    if (!selectedShipment.value) return
+    focusShipmentNonce.value = Date.now()
+  }
+
+  // =====================================================
   // RETURN
   // =====================================================
 
@@ -350,6 +360,10 @@ export const useAppStore = defineStore('appStore', () => {
     shipmentsFetched,
     lastShipmentFetchAt,
     markShipmentsFetched,
+
+    // Focus shipment row
+    focusShipmentNonce,
+    requestFocusActiveShipment,
 
     resetProjectState
   }

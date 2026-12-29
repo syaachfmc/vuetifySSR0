@@ -1,12 +1,15 @@
 ﻿<!-- File Name : ./tabs/Tab01X.vue -->
 
-
 <script setup>
 import { computed, watch, ref } from 'vue'
 import { useAppStore } from '../stores/appStore.js'
 import { activeProjectID } from '../config/projectConfig.js'
 import { updateData } from '../dataSource/dataFactory.js'
+import { useResizable } from '../composables/useResizable.js'
+
 import TabHeader from '../components/layout/TabHeader.vue'
+import ResizableSplitter from '../components/layout/ResizableSplitter.vue'
+import Table_Shipment from '../components/table/table_templates/Table_Shipment/Table_Shipment.vue'
 import FormContainer from '../components/form/FormContainer.vue'
 
 import {
@@ -29,6 +32,23 @@ const store = useAppStore()
 const formData = ref({})
 const originalFormData = ref({})
 const isSaving = ref(false)
+
+// =====================================================
+// RESIZABLE
+// =====================================================
+
+const {
+  containerRef,
+  isDragging,
+  leftPaneStyle,
+  rightPaneStyle,
+  startResize,
+  resetSplit
+} = useResizable({
+  initialLeftPercent: 60,
+  minPercent: 5,
+  maxPercent: 75
+})
 
 // =====================================================
 // DIRTY STATE
@@ -72,14 +92,13 @@ watch(
 
 // ----------- Layout Array
 const tab_shipmentLayout = [
-['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
-['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
-['', 'PONo', '', 'POAddendum'],
-['', '', 'ShipmentArrangedBy', ''],
-['Files', 'PONo', '', ''],
-['ForwardersAgentPhone', 'DeliveryTermCountryName', 'ShipmentMode', 'PortofLoading']
+  ['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
+  ['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
+  ['', 'PONo', '', 'POAddendum'],
+  ['', '', 'ShipmentArrangedBy', ''],
+  ['Files', 'PONo', '', ''],
+  ['ForwardersAgentPhone', 'DeliveryTermCountryName', 'ShipmentMode', 'PortofLoading']
 ]
-
 
 // =====================================================
 // SELECTED SHIPMENT
@@ -152,26 +171,52 @@ function handleResetForm() {
       :badge-text="`Selected Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
     />
 
-    <!-- Shipment Form -->
-    <FormContainer
-      v-if="selectedShipment"
-      v-model="formData"
-      :title="`Edited Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
-      :fields="shipments_scheme.fields"
-      :layout="tab_shipmentLayout"
-      :disabled="false"
-      :saving="isSaving"
-      :show-header="isFormDirty"
-      :show-actions="isFormDirty"
-      @save="handleSaveForm"
-      @revert="handleResetForm"
-    />
+    <!-- Split Pane: Table_Shipment (Left) + Form (Right) -->
+    <div
+      ref="containerRef"
+      class="split-pane-row"
+    >
+      <!-- LEFT PANE: Table_Shipment -->
+      <div
+        :style="leftPaneStyle"
+        class="pane-wrapper"
+      >
+        <Table_Shipment />
+      </div>
 
-    <!-- Empty State -->
-    <div v-else class="empty-state">
-      <span>
-        No shipment selected. Please select a shipment from the list.
-      </span>
+      <!-- RESIZABLE SPLITTER -->
+      <ResizableSplitter
+        :is-dragging="isDragging"
+        @start-resize="startResize"
+        @reset-split="resetSplit"
+      />
+
+      <!-- RIGHT PANE: Shipment Form -->
+      <div
+        :style="rightPaneStyle"
+        class="pane-wrapper pane-form"
+      >
+        <FormContainer
+          v-if="selectedShipment"
+          v-model="formData"
+          :title="`Edited Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
+          :fields="shipments_scheme.fields"
+          :layout="tab_shipmentLayout"
+          :disabled="false"
+          :saving="isSaving"
+          :show-header="isFormDirty"
+          :show-actions="isFormDirty"
+          @save="handleSaveForm"
+          @revert="handleResetForm"
+        />
+
+        <!-- Empty State -->
+        <div v-else class="empty-state">
+          <span>
+            No shipment selected. Please select a shipment from the list.
+          </span>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -186,6 +231,26 @@ function handleResetForm() {
   height: 100%;
   min-height: 0;
   min-width: 0;
+  overflow: hidden;
+}
+
+.split-pane-row {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.pane-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.pane-form {
   overflow: auto;
 }
 
@@ -193,7 +258,21 @@ function handleResetForm() {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 1 1 auto;
   min-height: 150px;
   color: #888;
+}
+
+@media (max-width: 768px) {
+  .split-pane-row {
+    flex-direction: column;
+    gap: 10px;
+    overflow: auto;
+  }
+
+  .pane-wrapper {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+  }
 }
 </style>

@@ -1,6 +1,5 @@
 ﻿<!-- File Name : ./components/table/table_maker/TableToolbar.vue -->
 
-
 <script setup>
 import { computed } from 'vue'
 
@@ -12,7 +11,8 @@ const props = defineProps({
   showDelete: { type: Boolean, default: true },
   disableDelete: { type: Boolean, default: false },
   showRefresh: { type: Boolean, default: true },
-  showExport: { type: Boolean, default: true }
+  showExport: { type: Boolean, default: true },
+  activeFilterCount: { type: Number, default: 0 }
 })
 
 const emit = defineEmits([
@@ -20,7 +20,8 @@ const emit = defineEmits([
   'add',
   'delete',
   'refresh',
-  'export'
+  'export',
+  'clear-filters'
 ])
 
 const addTooltip = computed(() =>
@@ -67,7 +68,7 @@ const exportTooltip = computed(() =>
           <v-btn
             v-if="showDelete"
             v-bind="tooltipProps"
-            size="xx-small"
+            size="x-small"
             color="error"
             variant="tonal"
             class="text-none"
@@ -108,6 +109,23 @@ const exportTooltip = computed(() =>
             @click="emit('export')"
           >
             <v-icon icon="mdi-file-export-outline" size="20" />
+          </v-btn>
+        </template>
+      </v-tooltip>
+
+      <!-- Clear Column Filters -->
+      <v-tooltip v-if="activeFilterCount > 0" text="Reset semua filter kolom" location="top">
+        <template #activator="{ props: tooltipProps }">
+          <v-btn
+            v-bind="tooltipProps"
+            size="x-small"
+            color="warning"
+            variant="tonal"
+            prepend-icon="mdi-filter-off-outline"
+            class="text-none ms-1"
+            @click="emit('clear-filters')"
+          >
+            Filter ({{ activeFilterCount }})
           </v-btn>
         </template>
       </v-tooltip>

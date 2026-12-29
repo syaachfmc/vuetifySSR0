@@ -1,6 +1,5 @@
 ﻿<!-- File Name : ./components/table/table_maker/TablePanel.vue -->
 
-
 <script setup>
 import TableTitle from './TableTitle.vue'
 import TableToolbar from './TableToolbar.vue'
@@ -17,7 +16,7 @@ defineProps({
   tableName: {
     type: String,
     default: 'Data'
-  },  
+  },
   recordCount: {
     type: Number,
     default: null
@@ -45,6 +44,10 @@ defineProps({
   showRefresh: {
     type: Boolean,
     default: true
+  },
+  activeFilterCount: {
+    type: Number,
+    default: 0
   }
 })
 
@@ -53,7 +56,8 @@ const emit = defineEmits([
   'add',
   'delete',
   'refresh',
-  'export'
+  'export',
+  'clear-filters'
 ])
 </script>
 
@@ -81,11 +85,13 @@ const emit = defineEmits([
       :show-delete="showDelete"
       :disable-delete="disableDelete"
       :show-refresh="showRefresh"
+      :active-filter-count="activeFilterCount"
       @update:search="emit('update:search', $event)"
       @add="emit('add')"
       @delete="emit('delete')"
       @refresh="emit('refresh')"
       @export="emit('export')"
+      @clear-filters="emit('clear-filters')"
     >
       <template #actions>
         <slot name="toolbar-actions" />

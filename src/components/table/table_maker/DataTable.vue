@@ -1,6 +1,5 @@
 ﻿<!-- File Name : ./components/table/table_maker/DataTable.vue -->
 
-
 <script setup>
 import { computed, ref, watch, nextTick, onBeforeUnmount, useSlots } from 'vue'
 
@@ -46,7 +45,8 @@ const emit = defineEmits([
   'row-click',
   'update:visible-count',
   'update:page',
-  'update:itemsPerPage'
+  'update:itemsPerPage',
+  'update:active-filter-count'
 ])
 
 const slots = useSlots()
@@ -56,9 +56,6 @@ const tableRef = ref(null)
 // REACTIVE SELECTION
 // =====================================================
 
-// Selection state is rendered through getRowProps() using a stable
-// data-selected attribute to avoid triggering Vuetify drag/FLIP
-// keyframe animations on class toggles.
 const activeSelectedId = ref(props.selectedId)
 
 watch(
@@ -113,11 +110,184 @@ function setItemsPerPage(newLimit) {
 const normalizedQuery = computed(() => props.search?.trim().toLowerCase() ?? '')
 
 // =====================================================
-// SEARCH INDEX
+// COLUMN FILTER STATE (ALA GOOGLE SHEETS)
+// =====================================================
+
+const columnFilters = ref({}) // { [key]: { text: string, values: string[], includeBlanks: boolean } }
+const openFilterKey = ref(null)
+const filterSearchText = ref('')
+const draftText = ref('')
+const draftSelectedValues = ref([])
+const draftIncludeBlanks = ref(false)
+
+function normalizeCellValue(val) {
+  if (val === null || val === undefined || String(val).trim() === '') {
+    return ''
+  }
+  return String(val).trim()
+}
+
+function isColumnFiltered(key) {
+  const f = columnFilters.value[key]
+  if (!f) return false
+  return (
+    Boolean(f.text?.trim()) ||
+    Array.isArray(f.values) ||
+    f.includeBlanks === false
+  )
+}
+
+const activeFilterCount = computed(() =>
+  Object.keys(columnFilters.value).filter(isColumnFiltered).length
+)
+
+watch(
+  activeFilterCount,
+  count => {
+    emit('update:active-filter-count', count)
+  },
+  { immediate: true }
+)
+
+function getUniqueValuesForColumn(key) {
+  const counts = new Map()
+  let blankCount = 0
+
+  for (const row of props.items ?? []) {
+    const raw = row?.raw ?? row
+    const norm = normalizeCellValue(raw?.[key])
+    if (!norm) {
+      blankCount++
+    } else {
+      counts.set(norm, (counts.get(norm) ?? 0) + 1)
+    }
+  }
+
+  const options = Array.from(counts.entries())
+    .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
+    .map(([value, count]) => ({ value, count }))
+
+  return { options, blankCount }
+}
+
+const activeFilterMeta = computed(() => {
+  if (!openFilterKey.value) return { options: [], blankCount: 0 }
+  return getUniqueValuesForColumn(openFilterKey.value)
+})
+
+const filteredChecklistOptions = computed(() => {
+  const q = filterSearchText.value.trim().toLowerCase()
+  const { options } = activeFilterMeta.value
+  if (!q) return options
+  return options.filter(opt => opt.value.toLowerCase().includes(q))
+})
+
+function handleMenuToggle(key, isOpen) {
+  if (isOpen) {
+    const existing = columnFilters.value[key]
+    const { options, blankCount } = getUniqueValuesForColumn(key)
+
+    openFilterKey.value = key
+    filterSearchText.value = ''
+    draftText.value = existing?.text ?? ''
+    draftIncludeBlanks.value =
+      existing?.includeBlanks !== undefined ? existing.includeBlanks : blankCount > 0
+    draftSelectedValues.value = Array.isArray(existing?.values)
+      ? [...existing.values]
+      : options.map(o => o.value)
+  } else if (openFilterKey.value === key) {
+    openFilterKey.value = null
+  }
+}
+
+function selectAllDraftValues() {
+  const { options, blankCount } = activeFilterMeta.value
+  draftSelectedValues.value = options.map(o => o.value)
+  draftIncludeBlanks.value = blankCount > 0
+}
+
+function clearAllDraftValues() {
+  draftSelectedValues.value = []
+  draftIncludeBlanks.value = false
+}
+
+function applyColumnFilter(key) {
+  const { options, blankCount } = getUniqueValuesForColumn(key)
+  const cleanText = draftText.value.trim()
+  const allOptionsSelected =
+    options.every(o => draftSelectedValues.value.includes(o.value))
+  const blanksUnchanged = blankCount === 0 || draftIncludeBlanks.value === true
+
+  const next = { ...columnFilters.value }
+
+  if (!cleanText && allOptionsSelected && blanksUnchanged) {
+    delete next[key]
+  } else {
+    next[key] = {
+      text: cleanText,
+      values: [...draftSelectedValues.value],
+      includeBlanks: draftIncludeBlanks.value
+    }
+  }
+
+  columnFilters.value = next
+  openFilterKey.value = null
+  setPage(1)
+}
+
+function clearColumnFilter(key) {
+  const next = { ...columnFilters.value }
+  delete next[key]
+  columnFilters.value = next
+  openFilterKey.value = null
+  setPage(1)
+}
+
+function clearAllColumnFilters() {
+  columnFilters.value = {}
+  openFilterKey.value = null
+  setPage(1)
+}
+
+const columnFilteredItems = computed(() => {
+  const rows = props.items ?? []
+  const activeEntries = Object.entries(columnFilters.value).filter(([k]) =>
+    isColumnFiltered(k)
+  )
+
+  if (activeEntries.length === 0) return rows
+
+  return rows.filter(row => {
+    const raw = row?.raw ?? row
+    return activeEntries.every(([key, f]) => {
+      const norm = normalizeCellValue(raw?.[key])
+      const isBlank = norm === ''
+
+      if (f.text) {
+        if (!norm.toLowerCase().includes(f.text.toLowerCase())) return false
+      }
+
+      if (Array.isArray(f.values)) {
+        if (isBlank) {
+          if (!f.includeBlanks) return false
+        } else {
+          if (!f.values.includes(norm)) return false
+        }
+      } else if (isBlank && f.includeBlanks === false) {
+        return false
+      }
+
+      return true
+    })
+  })
+})
+
+// =====================================================
+// SEARCH INDEX (Dihitung dari hasil columnFilteredItems)
 // =====================================================
 
 const indexedRows = computed(() => {
-  const rows = props.items
+  const rows = columnFilteredItems.value
 
   if (!Array.isArray(rows) || rows.length === 0) {
     return []
@@ -366,6 +536,8 @@ watch(
   () => props.scheme.fields,
   () => {
     columnWidths.value = {}
+    columnFilters.value = {}
+    openFilterKey.value = null
   }
 )
 
@@ -570,6 +742,7 @@ const dateFields = computed(() =>
 
 const managedSlotNames = computed(() => {
   const names = new Set()
+  for (const h of tableHeaders.value) names.add(`header.${h.key}`)
   for (const f of multilineFields.value) names.add(`item.${f.fieldID}`)
   for (const f of linkFields.value) names.add(`item.${f.fieldID}`)
   for (const f of dateFields.value) names.add(`item.${f.fieldID}`)
@@ -689,19 +862,219 @@ function handleRowClick(event, payload) {
 
 defineExpose({
   scrollToIndex: (...args) => tableRef.value?.scrollToIndex?.(...args),
+  clearAllColumnFilters,
+  activeFilterCount,
   $el: computed(() => tableRef.value?.$el ?? tableRef.value)
 })
 </script>
 
 <template>
   <div class="data-table-shell">
-    <v-data-table-virtual ref="tableRef" :class="{
-      'auto-width-table': true,
-      'has-frozen-column': Boolean(mainColumn)
-    }" :items="items" :headers="tableHeaders" :search="search" :loading="loading" :loading-text="loadingText"
-      :item-value="itemValue" :item-height="itemHeight" :height="height" :density="density" :fixed-header="fixedHeader"
-      :hover="hover" :row-props="getRowProps" @pointerdown.capture="startColumnResize" @dblclick.capture="autoFitColumn"
-      @click:row="handleRowClick">
+    <v-data-table-virtual
+      ref="tableRef"
+      :class="{
+        'auto-width-table': true,
+        'has-frozen-column': Boolean(mainColumn)
+      }"
+      :items="columnFilteredItems"
+      :headers="tableHeaders"
+      :search="search"
+      :loading="loading"
+      :loading-text="loadingText"
+      :item-value="itemValue"
+      :item-height="itemHeight"
+      :height="height"
+      :density="density"
+      :fixed-header="fixedHeader"
+      :hover="hover"
+      :row-props="getRowProps"
+      @pointerdown.capture="startColumnResize"
+      @dblclick.capture="autoFitColumn"
+      @click:row="handleRowClick"
+    >
+      <!-- COLUMN HEADER + GSHEET-STYLE FILTER POPOVER -->
+      <template
+        v-for="header in tableHeaders"
+        :key="`header-${header.key}`"
+        #[`header.${header.key}`]="{ column, getSortIcon, isSorted }"
+      >
+        <div class="dt-header-cell">
+          <span class="dt-header-title" :title="column.title">
+            {{ column.title }}
+          </span>
+
+          <div class="dt-header-actions">
+            <v-icon
+              v-if="isSorted(column)"
+              :icon="getSortIcon(column)"
+              size="15"
+              class="dt-sort-icon"
+            />
+
+            <v-menu
+              :model-value="openFilterKey === header.key"
+              :close-on-content-click="false"
+              location="bottom end"
+              offset="6"
+              @update:model-value="handleMenuToggle(header.key, $event)"
+            >
+              <template #activator="{ props: menuProps }">
+                <v-btn
+                  v-bind="menuProps"
+                  icon
+                  size="x-small"
+                  variant="text"
+                  :color="isColumnFiltered(header.key) ? 'success' : 'default'"
+                  class="dt-filter-btn"
+                  :class="{ 'is-active': isColumnFiltered(header.key) }"
+                  :title="isColumnFiltered(header.key) ? `Filter aktif: ${column.title}` : `Filter ${column.title}`"
+                  @pointerdown.stop
+                  @click.stop
+                >
+                  <v-icon
+                    :icon="isColumnFiltered(header.key) ? 'mdi-filter' : 'mdi-filter-variant'"
+                    size="15"
+                  />
+                </v-btn>
+              </template>
+
+              <v-card
+                min-width="250"
+                max-width="300"
+                rounded="md"
+                elevation="8"
+                class="dt-filter-card"
+                @pointerdown.stop
+                @click.stop
+              >
+                <div class="d-flex align-center justify-space-between px-3 py-2 border-b bg-grey-lighten-5">
+                  <span class="text-caption font-weight-bold text-truncate">
+                    Filter: {{ column.title }}
+                  </span>
+                  <v-btn
+                    icon="mdi-close"
+                    size="x-small"
+                    variant="text"
+                    @click="openFilterKey = null"
+                  />
+                </div>
+
+                <div class="pa-3 d-flex flex-column ga-2">
+                  <!-- Filter teks contains -->
+                  <v-text-field
+                    v-model="draftText"
+                    density="compact"
+                    variant="outlined"
+                    placeholder="Contains text..."
+                    hide-details
+                    clearable
+                  />
+
+                  <!-- Search nilai unik -->
+                  <v-text-field
+                    v-model="filterSearchText"
+                    density="compact"
+                    variant="outlined"
+                    placeholder="Cari nilai di daftar..."
+                    prepend-inner-icon="mdi-magnify"
+                    hide-details
+                    clearable
+                  />
+
+                  <!-- Quick select -->
+                  <div class="d-flex align-center justify-space-between text-caption">
+                    <div class="d-flex ga-2">
+                      <a href="#" class="text-primary text-decoration-none" @click.prevent="selectAllDraftValues">
+                        Select all
+                      </a>
+                      <span class="text-disabled">•</span>
+                      <a href="#" class="text-primary text-decoration-none" @click.prevent="clearAllDraftValues">
+                        Clear
+                      </a>
+                    </div>
+                    <span class="text-medium-emphasis">
+                      {{ draftSelectedValues.length + (draftIncludeBlanks ? 1 : 0) }} terpilih
+                    </span>
+                  </div>
+
+                  <!-- Checklist nilai unik -->
+                  <div class="dt-filter-list border rounded">
+                    <label
+                      v-if="activeFilterMeta.blankCount > 0"
+                      class="dt-filter-item"
+                    >
+                      <input
+                        v-model="draftIncludeBlanks"
+                        type="checkbox"
+                      />
+                      <span class="text-medium-emphasis font-italic text-truncate">
+                        (Blanks)
+                      </span>
+                      <span class="dt-filter-count">{{ activeFilterMeta.blankCount }}</span>
+                    </label>
+
+                    <label
+                      v-for="opt in filteredChecklistOptions"
+                      :key="opt.value"
+                      class="dt-filter-item"
+                    >
+                      <input
+                        v-model="draftSelectedValues"
+                        type="checkbox"
+                        :value="opt.value"
+                      />
+                      <span class="text-truncate" :title="opt.value">
+                        {{ opt.value }}
+                      </span>
+                      <span class="dt-filter-count">{{ opt.count }}</span>
+                    </label>
+
+                    <div
+                      v-if="filteredChecklistOptions.length === 0 && activeFilterMeta.blankCount === 0"
+                      class="pa-3 text-center text-caption text-medium-emphasis"
+                    >
+                      Tidak ada nilai
+                    </div>
+                  </div>
+                </div>
+
+                <v-divider />
+
+                <div class="d-flex align-center justify-space-between px-3 py-2">
+                  <v-btn
+                    size="x-small"
+                    variant="text"
+                    color="secondary"
+                    :disabled="!isColumnFiltered(header.key)"
+                    @click="clearColumnFilter(header.key)"
+                  >
+                    Reset
+                  </v-btn>
+
+                  <div class="d-flex ga-1">
+                    <v-btn
+                      size="x-small"
+                      variant="text"
+                      @click="openFilterKey = null"
+                    >
+                      Batal
+                    </v-btn>
+                    <v-btn
+                      size="x-small"
+                      color="primary"
+                      variant="elevated"
+                      @click="applyColumnFilter(header.key)"
+                    >
+                      OK
+                    </v-btn>
+                  </div>
+                </div>
+              </v-card>
+            </v-menu>
+          </div>
+        </div>
+      </template>
+
       <!-- MULTILINE -->
       <template v-for="field in multilineFields" :key="field.fieldID" #[`item.${field.fieldID}`]="{ item }">
         <div class="cell-scroll">
@@ -714,9 +1087,15 @@ defineExpose({
         <div class="cell-scroll">
           <v-tooltip text="Open document" location="top">
             <template #activator="{ props: tooltipProps }">
-              <v-icon v-if="getSafeUrl((item?.raw ?? item)?.[field.fieldID])" v-bind="tooltipProps"
-                icon="mdi-folder-open" color="primary" class="cursor-pointer" size="24"
-                @click.stop="openLink((item?.raw ?? item)?.[field.fieldID])" />
+              <v-icon
+                v-if="getSafeUrl((item?.raw ?? item)?.[field.fieldID])"
+                v-bind="tooltipProps"
+                icon="mdi-folder-open"
+                color="primary"
+                class="cursor-pointer"
+                size="24"
+                @click.stop="openLink((item?.raw ?? item)?.[field.fieldID])"
+              />
             </template>
           </v-tooltip>
         </div>
@@ -748,17 +1127,33 @@ defineExpose({
     </v-data-table-virtual>
 
     <!-- CUSTOM PAGINATION BAR -->
-    <div v-if="!hideDefaultFooter && filteredTotalItems > 0"
-      class="table-pagination-bar d-flex flex-wrap align-center justify-space-between ga-3 px-4 py-2 border-t">
+    <div
+      v-if="!hideDefaultFooter && filteredTotalItems > 0"
+      class="table-pagination-bar d-flex flex-wrap align-center justify-space-between ga-3 px-4 py-2 border-t"
+    >
       <div class="d-flex align-center ga-2 text-caption text-medium-emphasis">
         <span>Rows per page:</span>
-        <v-select :model-value="internalItemsPerPage" :items="itemsPerPageOptions" density="compact" variant="outlined"
-          hide-details class="rows-per-page-select" @update:model-value="setItemsPerPage" />
+        <v-select
+          :model-value="internalItemsPerPage"
+          :items="itemsPerPageOptions"
+          density="compact"
+          variant="outlined"
+          hide-details
+          class="rows-per-page-select"
+          @update:model-value="setItemsPerPage"
+        />
         <span class="ms-2">{{ paginationRangeText }}</span>
       </div>
 
-      <v-pagination :model-value="internalPage" :length="pageCount" :total-visible="5" density="compact" size="small"
-        rounded="circle" @update:model-value="setPage" />
+      <v-pagination
+        :model-value="internalPage"
+        :length="pageCount"
+        :total-visible="5"
+        density="compact"
+        size="small"
+        rounded="circle"
+        @update:model-value="setPage"
+      />
     </div>
   </div>
 </template>
@@ -804,7 +1199,79 @@ defineExpose({
 .auto-width-table :deep(td) {
   box-sizing: border-box;
   max-width: 600px;
-  padding-left: 20px !important;
+  padding-left: 16px !important;
+  padding-right: 10px !important;
+}
+
+.dt-header-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+
+.dt-header-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dt-header-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dt-filter-btn {
+  width: 22px !important;
+  height: 22px !important;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.dt-header-cell:hover .dt-filter-btn,
+.dt-filter-btn.is-active {
+  opacity: 1;
+}
+
+.dt-filter-btn.is-active {
+  background-color: rgba(22, 163, 74, 0.12);
+}
+
+.dt-filter-list {
+  max-height: 200px;
+  overflow-y: auto;
+  background-color: #ffffff;
+}
+
+.dt-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dt-filter-item:hover {
+  background-color: #f1f5f9;
+}
+
+.dt-filter-item input[type='checkbox'] {
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.dt-filter-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: #64748b;
 }
 
 .auto-width-table :deep(tbody tr),
@@ -883,9 +1350,11 @@ defineExpose({
 }
 
 .auto-width-table.has-frozen-column.v-table--hover :deep(tbody tr:hover td:first-child) {
-  background-color: color-mix(in srgb,
-      rgb(var(--v-theme-on-surface)) 4%,
-      rgb(var(--v-theme-surface))) !important;
+  background-color: color-mix(
+    in srgb,
+    rgb(var(--v-theme-on-surface)) 4%,
+    rgb(var(--v-theme-surface))
+  ) !important;
 }
 
 .auto-width-table.has-frozen-column :deep(tr.dt-row[data-selected='true'] td:first-child) {

@@ -1,7 +1,7 @@
 ﻿<!-- File Name: ./components/table/table_templates/Table_Shipment/Table_Shipment.vue -->
 
 <script setup>
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 import GenericTable from '../../table_maker/GenericTable.vue'
 import StatusCell from '../../table_maker/TableStatusCell.vue'
@@ -69,6 +69,34 @@ function notifyInfo(message) {
     'info'
   )
 }
+
+// =====================================================
+// FOCUS ACTIVE SHIPMENT ROW
+// =====================================================
+
+async function focusActiveShipmentRow() {
+  const targetId = store.selectedShipmentId
+  if (targetId == null) return
+
+  await nextTick()
+
+  await genericTableRef.value?.goToRow?.(
+    targetId,
+    {
+      items: store.shipments,
+      itemValue: shipments_tableConfig.itemValue,
+      duration: 300
+    }
+  )
+}
+
+watch(
+  () => store.focusShipmentNonce,
+  (nonce) => {
+    if (!nonce) return
+    focusActiveShipmentRow()
+  }
+)
 
 // =====================================================
 // ADD SHIPMENT HANDLER
@@ -275,6 +303,7 @@ async function handleRefreshShipment() {
 defineExpose({
   openAddDialog: handleOpenAddDialog,
   openDeleteDialog: handleOpenDeleteDialog,
+  focusActiveRow: focusActiveShipmentRow,
   goToRow: (...args) =>
     genericTableRef.value?.goToRow?.(...args),
   cancelScroll: () =>

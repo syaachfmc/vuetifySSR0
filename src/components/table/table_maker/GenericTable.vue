@@ -20,6 +20,7 @@ const {
 } = useTableNotification()
 
 const dataTableRef = ref(null)
+const activeFilterCount = ref(0)
 const { goToRow, cancelScroll } = useTableNavigation(dataTableRef)
 
 let isSelfRowClick = false
@@ -53,17 +54,14 @@ const props = defineProps({
   disableDelete: { type: Boolean, default: true },
   mainColumn: { type: String, default: '' },
   syncScroll: { type: Boolean, default: true },
-
-  // Table ID yang digunakan untuk selection.
-  // Kosong berarti selection global tidak diubah.
   selectionKey: {
     type: String,
     default: ''
   },
   resetSearchOnItemsChange: {
-  type: Boolean,
-  default: false
-}  
+    type: Boolean,
+    default: false
+  }
 })
 
 watch(
@@ -118,6 +116,9 @@ function handleUpdateItemsPerPage(newLimit) {
   emit('update:itemsPerPage', newLimit)
 }
 
+function handleClearFilters() {
+  dataTableRef.value?.clearAllColumnFilters?.()
+}
 
 // =====================================================
 // GENERIC SELECTION SCROLL
@@ -156,9 +157,10 @@ defineExpose({
   closeNotification,
   setPage: handleUpdatePage,
   goToRow,
-  cancelScroll
+  cancelScroll,
+  clearAllColumnFilters: handleClearFilters,
+  activeFilterCount
 })
-
 
 // =====================================================
 // SEARCH
@@ -188,7 +190,6 @@ const forwardedSlotNames = computed(() =>
   )
 )
 
-
 // =====================================================
 // ROW CLICK
 // =====================================================
@@ -216,7 +217,6 @@ function handleRowClick(...args) {
 
   cancelScroll()
 
-  // Selection hanya dilakukan jika tabel mempunyai selectionKey.
   if (hasValidId && props.selectionKey) {
     const currentSelectedId = store.getSelectedRowId(
       props.selectionKey
@@ -241,7 +241,6 @@ function handleRowClick(...args) {
   })
 }
 
-
 // =====================================================
 // VISIBLE COUNT
 // =====================================================
@@ -252,14 +251,39 @@ function handleVisibleCount(count) {
 </script>
 
 <template>
-  <TablePanel v-model:search="searchModel" :title="title" :subtitle="subtitle" :tableName="scheme.sheetName"
-    :record-count="recordCount" :disable-delete="disableDelete" @add="emit('add')" @delete="emit('delete')"
-    @refresh="emit('refresh')">
-    <DataTable ref="dataTableRef" v-bind="$attrs" :items="items" :scheme="scheme" :main-column="mainColumn"
-      :search="search" :page="currentPage" :items-per-page="currentItemsPerPage" :loading="loading"
-      :loading-text="loadingText" :item-value="itemValue" :selected-id="selectedId" :density="density"
-      @update:page="handleUpdatePage" @update:items-per-page="handleUpdateItemsPerPage" @row-click="handleRowClick"
-      @update:visible-count="handleVisibleCount">
+  <TablePanel
+    v-model:search="searchModel"
+    :title="title"
+    :subtitle="subtitle"
+    :tableName="scheme.sheetName"
+    :record-count="recordCount"
+    :disable-delete="disableDelete"
+    :active-filter-count="activeFilterCount"
+    @add="emit('add')"
+    @delete="emit('delete')"
+    @refresh="emit('refresh')"
+    @clear-filters="handleClearFilters"
+  >
+    <DataTable
+      ref="dataTableRef"
+      v-bind="$attrs"
+      :items="items"
+      :scheme="scheme"
+      :main-column="mainColumn"
+      :search="search"
+      :page="currentPage"
+      :items-per-page="currentItemsPerPage"
+      :loading="loading"
+      :loading-text="loadingText"
+      :item-value="itemValue"
+      :selected-id="selectedId"
+      :density="density"
+      @update:page="handleUpdatePage"
+      @update:items-per-page="handleUpdateItemsPerPage"
+      @update:active-filter-count="activeFilterCount = $event"
+      @row-click="handleRowClick"
+      @update:visible-count="handleVisibleCount"
+    >
       <template #loading>
         <slot name="loading">
           <v-skeleton-loader type="table-row@5" />
@@ -277,8 +301,16 @@ function handleVisibleCount(count) {
               {{ errorMessage }}
             </div>
 
-            <v-btn v-if="error" size="small" color="primary" variant="text" class="mt-2" :loading="loading"
-              :disabled="loading" @click="emit('retry')">
+            <v-btn
+              v-if="error"
+              size="small"
+              color="primary"
+              variant="text"
+              class="mt-2"
+              :loading="loading"
+              :disabled="loading"
+              @click="emit('retry')"
+            >
               {{ retryText }}
             </v-btn>
           </div>
