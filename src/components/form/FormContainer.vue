@@ -1,10 +1,10 @@
 ﻿<!-- File Name : ./components/form/FormContainer.vue -->
 
-
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useAppStore } from '../../stores/appStore.js'
 import UniversalInput from './UniversalInput.vue'
+
 const store = useAppStore()
 
 // =====================================================
@@ -52,6 +52,12 @@ const props = defineProps({
   showActions: {
     type: Boolean,
     default: true
+  },
+
+  // Threshold lebar container (px) untuk mode 1 kolom
+  singleColumnBreakpoint: {
+    type: Number,
+    default: 900
   }
 })
 
@@ -66,6 +72,36 @@ const emit = defineEmits([
 ])
 
 // =====================================================
+// CONTAINER RESIZE OBSERVER (1 KOLOM JIKA < 900px)
+// =====================================================
+
+const formWrapperRef = ref(null)
+const formWidth = ref(0)
+let resizeObserver = null
+
+const isSingleColumn = computed(
+  () => formWidth.value > 0 && formWidth.value < props.singleColumnBreakpoint
+)
+
+onMounted(() => {
+  if (!formWrapperRef.value || typeof ResizeObserver === 'undefined') return
+
+  resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0]
+    if (entry) {
+      formWidth.value = entry.contentRect.width
+    }
+  })
+
+  resizeObserver.observe(formWrapperRef.value)
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
+
+// =====================================================
 // GRID COLUMN COUNT
 // =====================================================
 
@@ -75,6 +111,14 @@ const gridColumnCount = computed(() => {
   return Math.max(
     ...props.layout.map(row => row.length)
   )
+})
+
+const effectiveGridTemplateColumns = computed(() => {
+  if (isSingleColumn.value) {
+    return 'minmax(0, 1fr)'
+  }
+
+  return `repeat(${gridColumnCount.value}, minmax(0, 1fr))`
 })
 
 // =====================================================
@@ -90,6 +134,7 @@ const gridItems = computed(() => {
   )
 
   const items = []
+  const seenFieldIds = new Set()
 
   ;(props.layout || []).forEach((row, rowIndex) => {
     let colIndex = 0
@@ -114,6 +159,14 @@ const gridItems = computed(() => {
       const field = fieldMap.get(cell)
 
       if (field && !field.inputHidden) {
+        if (isSingleColumn.value) {
+          if (seenFieldIds.has(field.fieldID)) {
+            colIndex += colspan
+            continue
+          }
+          seenFieldIds.add(field.fieldID)
+        }
+
         const resolvedOptions =
           Array.isArray(field.dropdownOptions) && field.dropdownOptions.length > 0
             ? field.dropdownOptions
@@ -156,7 +209,10 @@ function updateField(fieldID, value) {
 </script>
 
 <template>
-  <div class="form-wrapper">
+  <div
+    ref="formWrapperRef"
+    class="form-wrapper"
+  >
 
     <!-- ================================================= -->
     <!-- FORM CONTENT (SCROLLABLE) -->
@@ -167,19 +223,27 @@ function updateField(fieldID, value) {
       <!-- CSS GRID -->
       <div
         class="form-grid"
+        :class="{ 'is-single-column': isSingleColumn }"
         :style="{
-          gridTemplateColumns: `repeat(${gridColumnCount}, minmax(0, 1fr))`
+          gridTemplateColumns: effectiveGridTemplateColumns
         }"
       >
         <div
           v-for="item in gridItems"
           :key="item.field.fieldID"
           class="form-grid-item"
-          :style="{
-            gridColumn: `${item.column} / span ${item.colspan}`,
-            gridRow: item.row,
-            maxWidth: item.field.inputDefaultWidth || '100%'
-          }"
+          :style="
+            isSingleColumn
+              ? {
+                  gridColumn: '1 / -1',
+                  maxWidth: '100%'
+                }
+              : {
+                  gridColumn: `${item.column} / span ${item.colspan}`,
+                  gridRow: item.row,
+                  maxWidth: item.field.inputDefaultWidth || '100%'
+                }
+          "
         >
           <UniversalInput
             :model-value="modelValue?.[item.field.fieldID]"
@@ -345,6 +409,10 @@ function updateField(fieldID, value) {
   width: 100%;
 
   padding: 20px;
+}
+
+.form-grid.is-single-column .form-grid-item {
+  padding: 10px 4px;
 }
 
 /* ===================================================== */
