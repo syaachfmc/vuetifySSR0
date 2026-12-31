@@ -21,16 +21,13 @@ import {
   RSR_loading,
   RSR_error,
   RSR_fetchData,
-  RSR_tableConfig,
-  RSR_scheme
+  RSR_tableConfig,  
 } from './Data_RSR.js'
+
+import { RSR_scheme } from '../table_schemes'
 
 import { generateUniqueId } from '../../../../utils/idGenerator.js'
 import { createRecordFromScheme } from '../../../../utils/recordGenerator.js'
-
-// =====================================================
-// STORE
-// =====================================================
 
 const store = useAppStore()
 const genericTableRef = ref(null)
@@ -43,15 +40,7 @@ const emit = defineEmits([
 const searchText = ref('')
 const visibleRecordCount = ref(0)
 
-// =====================================================
-// TABLE ID
-// =====================================================
-
 const tableId = RSR_scheme.tableId
-
-// =====================================================
-// GENERIC FOREIGN KEY FILTER
-// =====================================================
 
 const filteredRsr = computed(() =>
   store.filterRowsByForeignKeys(
@@ -59,10 +48,6 @@ const filteredRsr = computed(() =>
     RSR_scheme.fields
   )
 )
-
-// =====================================================
-// SELECTED RSR RECORD
-// =====================================================
 
 const selectedRsr = computed(() =>
   store.getSelectedRow(
@@ -72,34 +57,17 @@ const selectedRsr = computed(() =>
   )
 )
 
-// =====================================================
-// NOTIFICATION HELPERS
-// =====================================================
-
 function notifySuccess(message) {
-  genericTableRef.value?.showNotification(
-    message,
-    'success'
-  )
+  genericTableRef.value?.showNotification(message, 'success')
 }
 
 function notifyError(message) {
-  genericTableRef.value?.showNotification(
-    message,
-    'error'
-  )
+  genericTableRef.value?.showNotification(message, 'error')
 }
 
 function notifyInfo(message) {
-  genericTableRef.value?.showNotification(
-    message,
-    'info'
-  )
+  genericTableRef.value?.showNotification(message, 'info')
 }
-
-// =====================================================
-// ADD RSR HANDLER
-// =====================================================
 
 const isAddDialogOpen = ref(false)
 const isSavingShipment = ref(false)
@@ -125,10 +93,6 @@ function handleOpenAddDialog() {
   isAddDialogOpen.value = true
 }
 
-// =====================================================
-// CREATE RSR PAYLOAD
-// =====================================================
-
 function createRsrPayload(rsrNo) {
   const id = generateUniqueId({
     prefix: 'RSR',
@@ -146,10 +110,6 @@ function createRsrPayload(rsrNo) {
     }
   )
 }
-
-// =====================================================
-// SAVE RSR
-// =====================================================
 
 async function handleAddRsr({ RSRNo }) {
   const cleanRsrNo = String(RSRNo ?? '').trim()
@@ -188,32 +148,21 @@ async function handleAddRsr({ RSRNo }) {
       }
     )
 
-    notifySuccess(
-      `RSR "${cleanRsrNo}" berhasil ditambahkan.`
-    )
+    notifySuccess(`RSR "${cleanRsrNo}" berhasil ditambahkan.`)
   } catch (error) {
     console.error('Failed to add RSR:', error)
-
-    notifyError(
-      `Gagal menambah RSR: ${error.message || 'Unknown error'}`
-    )
+    notifyError(`Gagal menambah RSR: ${error.message || 'Unknown error'}`)
   } finally {
     isSavingShipment.value = false
   }
 }
-
-// =====================================================
-// DELETE SELECTED RSR HANDLER
-// =====================================================
 
 const isDeleteDialogOpen = ref(false)
 const isDeletingShipment = ref(false)
 
 const deleteTargetLabel = computed(() => {
   const row = selectedRsr.value
-
   if (!row) return ''
-
   return row.RSRNo
     ? `${row.RSRNo} (${row.id})`
     : String(row.id)
@@ -249,28 +198,18 @@ async function handleConfirmDeleteShipment() {
     })
 
     store.deleteRsrRecord(targetId)
-
     isDeleteDialogOpen.value = false
 
     emit('delete', targetRow)
 
-    notifySuccess(
-      `RSR "${deleteTargetLabel.value || targetId}" berhasil dihapus.`
-    )
+    notifySuccess(`RSR "${deleteTargetLabel.value || targetId}" berhasil dihapus.`)
   } catch (error) {
     console.error('Failed to delete RSR:', error)
-
-    notifyError(
-      `Gagal menghapus RSR: ${error.message || 'Unknown error'}`
-    )
+    notifyError(`Gagal menghapus RSR: ${error.message || 'Unknown error'}`)
   } finally {
     isDeletingShipment.value = false
   }
 }
-
-// =====================================================
-// TABLE EVENTS & REFRESH
-// =====================================================
 
 function handleRowClick(event, payload) {
   emit('row-click', event, payload)
@@ -278,35 +217,23 @@ function handleRowClick(event, payload) {
 
 async function handleRefreshShipment() {
   try {
-    notifyInfo(
-      'Refreshing ' + RSR_sheetConfig.sheetName + '...'
-    )
-
+    notifyInfo('Refreshing ' + RSR_sheetConfig.sheetName + '...')
     await RSR_fetchData()
-
-    notifySuccess(
-      RSR_sheetConfig.sheetName + ' berhasil diperbarui.'
-    )
+    notifySuccess(RSR_sheetConfig.sheetName + ' berhasil diperbarui.')
   } catch (error) {
     console.error('Failed to refresh RSR:', error)
-
     notifyError(
       `Gagal memperbarui ${RSR_sheetConfig.sheetName}: ${error.message}`
     )
   }
 }
 
-// =====================================================
-// EXPOSE METHODS
-// =====================================================
-
 defineExpose({
   openAddDialog: handleOpenAddDialog,
   openDeleteDialog: handleOpenDeleteDialog,
-  goToRow: (...args) =>
-    genericTableRef.value?.goToRow?.(...args),
-  cancelScroll: () =>
-    genericTableRef.value?.cancelScroll?.()
+  goToRow: (...args) => genericTableRef.value?.goToRow?.(...args),
+  cancelScroll: () => genericTableRef.value?.cancelScroll?.(),
+  getFrozenColumnWidthPx: () => genericTableRef.value?.getFrozenColumnWidthPx?.() ?? null
 })
 </script>
 
@@ -353,7 +280,6 @@ defineExpose({
       </template>
     </GenericTable>
 
-    <!-- ADD DIALOG -->
     <AddDialog
       v-model="isAddDialogOpen"
       title="Add New RSR"
@@ -370,7 +296,6 @@ defineExpose({
       @submit="handleAddRsr"
     />
 
-    <!-- DELETE RSR DIALOG -->
     <ConfirmDeleteDialog
       v-model="isDeleteDialogOpen"
       title="Hapus RSR"

@@ -13,6 +13,7 @@ export function useResizable({
   const startPercent = initialPercent ?? initialLeftPercent
 
   const primaryPercent = ref(startPercent)
+  const fixedPx = ref(null)
   const isDragging = ref(false)
   const containerRef = ref(null)
 
@@ -20,8 +21,22 @@ export function useResizable({
 
   const secondaryPercent = computed(() => 100 - primaryPercent.value)
 
-  const leftPaneStyle = computed(() =>
-    isVertical
+  const leftPaneStyle = computed(() => {
+    if (fixedPx.value != null) {
+      return isVertical
+        ? {
+            flex: `0 0 ${fixedPx.value}px`,
+            height: `${fixedPx.value}px`,
+            minHeight: '0px'
+          }
+        : {
+            flex: `0 0 ${fixedPx.value}px`,
+            width: `${fixedPx.value}px`,
+            minWidth: '0px'
+          }
+    }
+
+    return isVertical
       ? {
           flex: `0 0 calc(${primaryPercent.value}% - 4px)`,
           minHeight: '0px'
@@ -30,7 +45,7 @@ export function useResizable({
           flex: `0 0 calc(${primaryPercent.value}% - 4px)`,
           minWidth: '0px'
         }
-  )
+  })
 
   const rightPaneStyle = computed(() =>
     isVertical
@@ -43,6 +58,15 @@ export function useResizable({
           minWidth: '0px'
         }
   )
+
+  function setFixedPx(px) {
+    const num = Number(px)
+    fixedPx.value = Number.isFinite(num) && num > 0 ? Math.round(num) : null
+  }
+
+  function clearFixedPx() {
+    fixedPx.value = null
+  }
 
   function cleanupListeners(pointerId, target) {
     if (activeListeners) {
@@ -60,6 +84,7 @@ export function useResizable({
   function startResize(event) {
     if (!containerRef.value) return
 
+    clearFixedPx()
     cleanupListeners(event.pointerId, event.target)
     isDragging.value = true
 
@@ -97,6 +122,7 @@ export function useResizable({
   }
 
   function resetSplit() {
+    clearFixedPx()
     primaryPercent.value = startPercent
   }
 
@@ -112,6 +138,8 @@ export function useResizable({
     isDragging,
     leftPaneStyle,
     rightPaneStyle,
+    setFixedPx,
+    clearFixedPx,
     startResize,
     resetSplit
   }

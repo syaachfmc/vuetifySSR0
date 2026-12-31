@@ -1,35 +1,19 @@
 ﻿<!-- File Name : ./App.vue -->
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import GasActivityDialog from './components/dialogs/GasActivityDialog.vue'
-
-// =====================================================
-// GLOBAL PROJECT CONFIG
-// =====================================================
 
 import {
   activeProjectID,
   setActiveProjectID
 } from './config/projectConfig.js'
 
-// =====================================================
-// DATA SOURCE
-// =====================================================
-
 import { reloadAllDataSources } from './dataSource/dataFactory.js'
-
-// =====================================================
-// STORE & COMPOSABLES
-// =====================================================
 
 import { useAppStore } from './stores/appStore.js'
 import { useTabManager } from './composables/useTabManager.js'
-import { useResizable } from './composables/useResizable.js'
-
-// =====================================================
-// COMPONENTS
-// =====================================================
+import { useSplitterToggle } from './composables/useSplitterToggle.js'
 
 import MainContainer from './components/layout/MainContainer.vue'
 import AppHeader from './components/layout/AppHeader.vue'
@@ -40,19 +24,11 @@ import Table_Shipment from './components/table/table_templates/Table_Shipment/Ta
 
 import Tab01X from './tabs/Tab01X.vue'
 import Tab02X from './tabs/Tab02X.vue'
-
-// =====================================================
-// STORE INITIALIZATION
-// =====================================================
+import Tab03X from './tabs/Tab03X.vue'
 
 const store = useAppStore()
+const shipmentTableRef = ref(null)
 
-// =====================================================
-// GLOBAL PROJECT ID
-// =====================================================
-
-// Ref lokal dipisahkan dari activeProjectID agar
-// perubahan v-model tidak langsung mengubah konfigurasi global.
 const projectID = ref(activeProjectID.value)
 const isSwitchingProject = ref(false)
 
@@ -62,26 +38,21 @@ watch(activeProjectID, (val) => {
   }
 })
 
-// =====================================================
-// RESIZABLE
-// =====================================================
-
 const {
   containerRef,
   isDragging,
   leftPaneStyle,
   rightPaneStyle,
-  startResize,
-  resetSplit
-} = useResizable({
+  resetSplitState,
+  handleStartResize,
+  handleToggleSplit
+} = useSplitterToggle({
+  tableRef: shipmentTableRef,
+  itemsRef: computed(() => store.shipments),
   initialLeftPercent: 60,
   minPercent: 5,
   maxPercent: 75
 })
-
-// =====================================================
-// TAB MANAGER
-// =====================================================
 
 const {
   tabs,
@@ -104,12 +75,15 @@ const {
     icon: 'mdi-ferry',
     component: Tab02X,
     closable: false
-  }
+  },  
+  {
+    id: 'Tab03X',
+    title: 'Tab03X',
+    icon: 'mdi-ferry',
+    component: Tab03X,
+    closable: false
+  }  
 ])
-
-// =====================================================
-// DYNAMIC TAB
-// =====================================================
 
 function handleAddDynamicTab() {
   const count = tabs.value.length + 1
@@ -122,10 +96,6 @@ function handleAddDynamicTab() {
     closable: true
   })
 }
-
-// =====================================================
-// GLOBAL RELOAD
-// =====================================================
 
 async function handleGlobalReload(targetProjectID = activeProjectID.value) {
   try {
@@ -144,10 +114,6 @@ async function handleGlobalReload(targetProjectID = activeProjectID.value) {
   }
 }
 
-// =====================================================
-// PROJECT CHANGE
-// =====================================================
-
 async function handleProjectChange(newProjectID) {
   if (!newProjectID || newProjectID === activeProjectID.value || isSwitchingProject.value) {
     return
@@ -158,6 +124,7 @@ async function handleProjectChange(newProjectID) {
   try {
     setActiveProjectID(newProjectID)
     store.resetProjectState()
+    resetSplitState()
 
     showSnackbar(
       `Switching Project to ${newProjectID}. Loading data...`,
@@ -186,10 +153,6 @@ async function handleProjectChange(newProjectID) {
   }
 }
 
-// =====================================================
-// INITIAL FETCH
-// =====================================================
-
 onMounted(async () => {
   const initialProjectID = activeProjectID.value
 
@@ -214,10 +177,6 @@ onMounted(async () => {
   showSnackbar(`Project ${initialProjectID} berhasil dimuat.`, 'success')
 })
 
-// =====================================================
-// SNACKBAR NOTIFICATION
-// =====================================================
-
 const snackbar = ref(false)
 const snackbarMessage = ref('')
 const snackbarColor = ref('success')
@@ -233,10 +192,6 @@ function showSnackbar(message, color = 'success') {
 <template>
   <v-app>
     <MainContainer>
-
-      <!-- =========================================== -->
-      <!-- HEADER -->
-      <!-- =========================================== -->
 
       <template #header>
         <AppHeader
@@ -263,10 +218,6 @@ function showSnackbar(message, color = 'success') {
         </AppHeader>
       </template>
 
-      <!-- =========================================== -->
-      <!-- MAIN WORKSPACE -->
-      <!-- =========================================== -->
-
       <div class="main-workspace">
 
         <div
@@ -274,22 +225,19 @@ function showSnackbar(message, color = 'success') {
           class="split-tables-row"
         >
 
-          <!-- LEFT TABLE -->
           <div
             :style="leftPaneStyle"
             class="pane-wrapper"
           >
-            <Table_Shipment />
+            <Table_Shipment ref="shipmentTableRef" />
           </div>
 
-          <!-- RESIZABLE SPLITTER -->
           <ResizableSplitter
             :is-dragging="isDragging"
-            @start-resize="startResize"
-            @reset-split="resetSplit"
+            @start-resize="handleStartResize"
+            @reset-split="handleToggleSplit"
           />
 
-          <!-- RIGHT PANE: ACTIVE TAB + TAB NAVIGATION -->
           <div
             :style="rightPaneStyle"
             class="pane-wrapper"
@@ -324,10 +272,6 @@ function showSnackbar(message, color = 'success') {
 
     </MainContainer>
 
-    <!-- ============================================= -->
-    <!-- GLOBAL SNACKBAR -->
-    <!-- ============================================= -->
-
     <v-snackbar
       v-model="snackbar"
       :color="snackbarColor"
@@ -346,10 +290,6 @@ function showSnackbar(message, color = 'success') {
         </v-btn>
       </template>
     </v-snackbar>
-
-    <!-- ============================================= -->
-    <!-- GLOBAL GAS ACTIVITY POPUP -->
-    <!-- ============================================= -->
 
     <GasActivityDialog />
 

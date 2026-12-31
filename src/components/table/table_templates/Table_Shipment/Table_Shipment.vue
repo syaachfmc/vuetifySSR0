@@ -21,9 +21,10 @@ import {
   shipments_loading,
   shipments_error,
   shipments_fetchData,
-  shipments_tableConfig,
-  shipments_scheme
-} from './Data_Shipment.js'
+  shipments_tableConfig,  
+} from './data_shipment.js' 
+
+import { Shipments_scheme } from '../table_schemes'
 
 import { generateUniqueId } from '../../../../utils/idGenerator.js'
 import { createRecordFromScheme } from '../../../../utils/recordGenerator.js'
@@ -39,40 +40,19 @@ const emit = defineEmits([
 const searchText = ref('')
 const visibleRecordCount = ref(0)
 
-// =====================================================
-// TABLE ID
-// =====================================================
-
-const tableId = shipments_scheme.tableId
-
-// =====================================================
-// NOTIFICATION HELPERS
-// =====================================================
+const tableId = Shipments_scheme.tableId
 
 function notifySuccess(message) {
-  genericTableRef.value?.showNotification(
-    message,
-    'success'
-  )
+  genericTableRef.value?.showNotification(message, 'success')
 }
 
 function notifyError(message) {
-  genericTableRef.value?.showNotification(
-    message,
-    'error'
-  )
+  genericTableRef.value?.showNotification(message, 'error')
 }
 
 function notifyInfo(message) {
-  genericTableRef.value?.showNotification(
-    message,
-    'info'
-  )
+  genericTableRef.value?.showNotification(message, 'info')
 }
-
-// =====================================================
-// FOCUS ACTIVE SHIPMENT ROW
-// =====================================================
 
 async function focusActiveShipmentRow() {
   const targetId = store.selectedShipmentId
@@ -98,15 +78,11 @@ watch(
   }
 )
 
-// =====================================================
-// ADD SHIPMENT HANDLER
-// =====================================================
-
 const isAddDialogOpen = ref(false)
 const isSavingShipment = ref(false)
 
 const shipmentNoField = computed(() =>
-  shipments_scheme.fields.find(f => f.fieldID === 'ShipmentNo') || null
+  Shipments_scheme.fields.find(f => f.fieldID === 'ShipmentNo') || null
 )
 
 const shipmentNoOptions = computed(() => {
@@ -127,10 +103,6 @@ function handleOpenAddDialog() {
   isAddDialogOpen.value = true
 }
 
-// =====================================================
-// CREATE SHIPMENT PAYLOAD
-// =====================================================
-
 function createShipmentPayload(shipmentNo) {
   const id = generateUniqueId({
     prefix: 'SHP',
@@ -139,7 +111,7 @@ function createShipmentPayload(shipmentNo) {
   })
 
   return createRecordFromScheme(
-    shipments_scheme.fields,
+    Shipments_scheme.fields,
     {
       id,
       ProjectID: activeProjectID.value,
@@ -148,10 +120,6 @@ function createShipmentPayload(shipmentNo) {
   )
 }
 
-// =====================================================
-// SAVE SHIPMENT
-// =====================================================
-
 async function handleAddShipment({ ShipmentNo }) {
   const cleanShipmentNo = String(ShipmentNo ?? '').trim()
   if (!cleanShipmentNo) return
@@ -159,9 +127,7 @@ async function handleAddShipment({ ShipmentNo }) {
   isSavingShipment.value = true
 
   try {
-    const newRecord = createShipmentPayload(
-      cleanShipmentNo
-    )
+    const newRecord = createShipmentPayload(cleanShipmentNo)
 
     await postData({
       GsheetID: shipments_sheetConfig.GsheetID,
@@ -171,7 +137,6 @@ async function handleAddShipment({ ShipmentNo }) {
     })
 
     store.addShipment(newRecord)
-
     isAddDialogOpen.value = false
 
     await nextTick()
@@ -190,7 +155,6 @@ async function handleAddShipment({ ShipmentNo }) {
     )
   } catch (error) {
     console.error('Failed to add shipment:', error)
-
     notifyError(
       `Gagal menambah shipment: ${error.message || 'Unknown error'}`
     )
@@ -199,28 +163,19 @@ async function handleAddShipment({ ShipmentNo }) {
   }
 }
 
-// =====================================================
-// DELETE SELECTED SHIPMENT HANDLER
-// =====================================================
-
 const isDeleteDialogOpen = ref(false)
 const isDeletingShipment = ref(false)
 
 const deleteTargetLabel = computed(() => {
   const row = store.selectedShipment
-
   if (!row) return ''
-
   return row.ShipmentNo
     ? `${row.ShipmentNo} (${row.id})`
     : String(row.id)
 })
 
 function handleOpenDeleteDialog() {
-  if (
-    !store.selectedShipment ||
-    !store.selectedShipment.id
-  ) {
+  if (!store.selectedShipment || !store.selectedShipment.id) {
     notifyError('Pilih baris shipment terlebih dahulu.')
     return
   }
@@ -249,7 +204,6 @@ async function handleConfirmDeleteShipment() {
     })
 
     store.deleteShipment(targetId)
-
     isDeleteDialogOpen.value = false
 
     emit('delete', targetRow)
@@ -259,7 +213,6 @@ async function handleConfirmDeleteShipment() {
     )
   } catch (error) {
     console.error('Failed to delete shipment:', error)
-
     notifyError(
       `Gagal menghapus shipment: ${error.message || 'Unknown error'}`
     )
@@ -268,46 +221,30 @@ async function handleConfirmDeleteShipment() {
   }
 }
 
-// =====================================================
-// TABLE EVENTS & REFRESH
-// =====================================================
-
 function handleRowClick(event, payload) {
   emit('row-click', event, payload)
 }
 
 async function handleRefreshShipment() {
   try {
-    notifyInfo(
-      'Refreshing ' + shipments_sheetConfig.sheetName + '...'
-    )
-
+    notifyInfo('Refreshing ' + shipments_sheetConfig.sheetName + '...')
     await shipments_fetchData()
-
-    notifySuccess(
-      shipments_sheetConfig.sheetName + ' berhasil diperbarui.'
-    )
+    notifySuccess(shipments_sheetConfig.sheetName + ' berhasil diperbarui.')
   } catch (error) {
     console.error('Failed to refresh shipments:', error)
-
     notifyError(
       `Gagal memperbarui ${shipments_sheetConfig.sheetName}: ${error.message}`
     )
   }
 }
 
-// =====================================================
-// EXPOSE METHODS
-// =====================================================
-
 defineExpose({
   openAddDialog: handleOpenAddDialog,
   openDeleteDialog: handleOpenDeleteDialog,
   focusActiveRow: focusActiveShipmentRow,
-  goToRow: (...args) =>
-    genericTableRef.value?.goToRow?.(...args),
-  cancelScroll: () =>
-    genericTableRef.value?.cancelScroll?.()
+  goToRow: (...args) => genericTableRef.value?.goToRow?.(...args),
+  cancelScroll: () => genericTableRef.value?.cancelScroll?.(),
+  getFrozenColumnWidthPx: () => genericTableRef.value?.getFrozenColumnWidthPx?.() ?? null
 })
 </script>
 
@@ -317,7 +254,7 @@ defineExpose({
       ref="genericTableRef"
       v-model:search="searchText"
       :items="store.shipments"
-      :scheme="shipments_scheme"
+      :scheme="Shipments_scheme"
       :main-column="shipments_tableConfig.mainColumn"
       :loading="shipments_loading"
       :loading-text="shipments_tableConfig.loadingText"
@@ -353,7 +290,6 @@ defineExpose({
       </template>
     </GenericTable>
 
-    <!-- ADD DIALOG -->
     <AddDialog
       v-model="isAddDialogOpen"
       title="Add New Shipment"
@@ -371,7 +307,6 @@ defineExpose({
       @submit="handleAddShipment"
     />
 
-    <!-- DELETE SHIPMENT DIALOG -->
     <ConfirmDeleteDialog
       v-model="isDeleteDialogOpen"
       title="Hapus Shipment"

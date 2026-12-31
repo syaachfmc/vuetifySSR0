@@ -5,11 +5,15 @@ import { defineStore } from 'pinia'
 
 import {
   shipments_data
-} from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
+} from '../components/table/table_templates/Table_Shipment/data_shipment.js'
 
 import {
   RSR_data
 } from '../components/table/table_templates/Table_RSR/Data_RSR.js'
+
+import {
+  PL_data
+} from '../components/table/table_templates/Table_PL/Data_PL.js'
 
 export const useAppStore = defineStore('appStore', () => {
 
@@ -19,6 +23,7 @@ export const useAppStore = defineStore('appStore', () => {
 
   const shipments = shipments_data
   const RSR = RSR_data
+  const PL = PL_data
 
   // =====================================================
   // GENERIC TABLE SELECTION
@@ -37,14 +42,24 @@ export const useAppStore = defineStore('appStore', () => {
       next[tableId] = id
     }
 
-    // Jika parent Shipment berganti, bersihkan selection anak RSR
-    // agar form/detail tidak menampilkan record lama.
+    // Jika parent Shipment berganti, bersihkan selection anak RSR & PL
     if (tableId === 'Tb_Shipments') {
       const prevShipmentId = selectedRows.value['Tb_Shipments'] ?? null
       const nextShipmentId = next['Tb_Shipments'] ?? null
 
       if (String(prevShipmentId ?? '') !== String(nextShipmentId ?? '')) {
         delete next['Tb_RSR']
+        delete next['Tb_PL']
+      }
+    }
+
+    // Jika parent RSR berganti, bersihkan selection anak PL
+    if (tableId === 'Tb_RSR') {
+      const prevRsrId = selectedRows.value['Tb_RSR'] ?? null
+      const nextRsrId = next['Tb_RSR'] ?? null
+
+      if (String(prevRsrId ?? '') !== String(nextRsrId ?? '')) {
+        delete next['Tb_PL']
       }
     }
 
@@ -238,6 +253,61 @@ export const useAppStore = defineStore('appStore', () => {
   }
 
   // =====================================================
+  // PL (PACKING LIST) ACTIONS
+  // =====================================================
+
+  function addPLRecord(newRecord) {
+    if (!newRecord?.id) {
+      console.error('addPLRecord: PL ID wajib diisi')
+      return
+    }
+
+    const exists = PL.value.some(
+      item => String(item.id) === String(newRecord.id)
+    )
+
+    if (exists) {
+      console.warn('addPLRecord: PL sudah tersedia', newRecord.id)
+      return
+    }
+
+    PL.value.push(newRecord)
+  }
+
+  function deletePLRecord(id) {
+    const targetId = String(id ?? '')
+
+    const index = PL.value.findIndex(
+      item => String(item.id) === targetId
+    )
+
+    if (index === -1) return
+
+    PL.value.splice(index, 1)
+
+    if (
+      String(getSelectedRowId('Tb_PL') ?? '') === targetId
+    ) {
+      selectTableRow('Tb_PL', null)
+    }
+  }
+
+  function updatePLRecord(updatedRecord) {
+    if (!updatedRecord?.id) return
+
+    const index = PL.value.findIndex(
+      item => String(item.id) === String(updatedRecord.id)
+    )
+
+    if (index === -1) return
+
+    PL.value[index] = {
+      ...PL.value[index],
+      ...updatedRecord
+    }
+  }
+
+  // =====================================================
   // SHIPMENT FETCH STATE
   // =====================================================
 
@@ -266,7 +336,8 @@ export const useAppStore = defineStore('appStore', () => {
 
   const dropdownTableRegistry = {
     Tb_Shipments: shipments,
-    Tb_RSR: RSR
+    Tb_RSR: RSR,
+    Tb_PL: PL
   }
 
   function getDropdownOptions(dropdownSource) {
@@ -329,6 +400,7 @@ export const useAppStore = defineStore('appStore', () => {
     // Data
     shipments,
     RSR,
+    PL,
 
     // Generic selection
     selectedRows,
@@ -355,6 +427,11 @@ export const useAppStore = defineStore('appStore', () => {
     addRsrRecord,
     updateRsrRecord,
     deleteRsrRecord,
+
+    // PL actions
+    addPLRecord,
+    updatePLRecord,
+    deletePLRecord,
 
     // Fetch state
     shipmentsFetched,

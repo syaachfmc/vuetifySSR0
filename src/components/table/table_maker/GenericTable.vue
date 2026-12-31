@@ -159,7 +159,8 @@ defineExpose({
   goToRow,
   cancelScroll,
   clearAllColumnFilters: handleClearFilters,
-  activeFilterCount
+  activeFilterCount,
+  getFrozenColumnWidthPx: () => dataTableRef.value?.getFrozenColumnWidthPx?.() ?? null
 })
 
 // =====================================================

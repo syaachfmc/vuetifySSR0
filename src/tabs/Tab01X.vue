@@ -5,72 +5,55 @@ import { computed, watch, ref } from 'vue'
 import { useAppStore } from '../stores/appStore.js'
 import { activeProjectID } from '../config/projectConfig.js'
 import { updateData } from '../dataSource/dataFactory.js'
-import { useResizable } from '../composables/useResizable.js'
+import { useSplitterToggle } from '../composables/useSplitterToggle.js'
 
 import TabHeader from '../components/layout/TabHeader.vue'
 import ResizableSplitter from '../components/layout/ResizableSplitter.vue'
 import Table_Shipment from '../components/table/table_templates/Table_Shipment/Table_Shipment.vue'
 import FormContainer from '../components/form/FormContainer.vue'
 
-import {
-  shipments_scheme,
+import {  
   shipments_sheetConfig,
   shipments_fetchData
-} from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
+} from '../components/table/table_templates/Table_Shipment/data_shipment.js'
+
+import { Shipments_scheme } from '../components/table/table_templates/table_schemes'
 
 import {
   getFormulatedFieldIds,
   stripFormulatedFields
 } from '../utils/schemeHelpers.js'
 
-// =====================================================
-// STORE
-// =====================================================
-
 const store = useAppStore()
+const shipmentTableRef = ref(null)
 
 const formData = ref({})
 const originalFormData = ref({})
 const isSaving = ref(false)
-
-// =====================================================
-// RESIZABLE
-// =====================================================
 
 const {
   containerRef,
   isDragging,
   leftPaneStyle,
   rightPaneStyle,
-  startResize,
-  resetSplit
-} = useResizable({
+  handleStartResize,
+  handleToggleSplit
+} = useSplitterToggle({
+  tableRef: shipmentTableRef,
+  itemsRef: computed(() => store.shipments),
   initialLeftPercent: 60,
   minPercent: 5,
   maxPercent: 75
 })
 
-// =====================================================
-// DIRTY STATE
-// =====================================================
-
-// Membandingkan data form dengan data awal.
 const isFormDirty = computed(() => {
   return JSON.stringify(formData.value) !==
          JSON.stringify(originalFormData.value)
 })
 
-// =====================================================
-// FORMULATED FIELDS
-// =====================================================
-
 const formulatedFieldIds = computed(() =>
-  getFormulatedFieldIds(shipments_scheme.fields)
+  getFormulatedFieldIds(Shipments_scheme.fields)
 )
-
-// =====================================================
-// WATCH SELECTED SHIPMENT
-// =====================================================
 
 watch(
   () => store.selectedShipment,
@@ -86,11 +69,6 @@ watch(
   { immediate: true }
 )
 
-// =====================================================
-// SHIPMENT TAB GRID CONFIGURATION
-// =====================================================
-
-// ----------- Layout Array
 const tab_shipmentLayout = [
   ['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
   ['ShipmentDescription', '', 'SIDate', 'ShipmentType'],
@@ -100,15 +78,7 @@ const tab_shipmentLayout = [
   ['ForwardersAgentPhone', 'DeliveryTermCountryName', 'ShipmentMode', 'PortofLoading']
 ]
 
-// =====================================================
-// SELECTED SHIPMENT
-// =====================================================
-
 const selectedShipment = computed(() => store.selectedShipment)
-
-// =====================================================
-// HANDLER FUNCTIONS
-// =====================================================
 
 async function handleSaveForm() {
   const rowId = formData.value?.id
@@ -120,7 +90,7 @@ async function handleSaveForm() {
   try {
     const cleanPayload = stripFormulatedFields(
       formData.value,
-      shipments_scheme.fields
+      Shipments_scheme.fields
     )
 
     await updateData({
@@ -139,16 +109,13 @@ async function handleSaveForm() {
       id: rowId
     })
 
-    // Refresh dari Sheet agar ARRAYFORMULA ikut sinkron.
     await shipments_fetchData({
       ProjectID: activeProjectID.value,
       silent: false,
       activityLabel: 'Sync formula setelah Apply Changes'
     })
 
-    // Update baseline setelah save berhasil.
     originalFormData.value = { ...formData.value }
-
   } catch (error) {
     console.error('Failed to update shipment:', error)
   } finally {
@@ -164,34 +131,29 @@ function handleResetForm() {
 <template>
   <div class="tab-shipment">
 
-    <!-- Tab Header -->
     <TabHeader
       title="Shipment & Packing List Management"
       icon="mdi-ferry"
       :badge-text="`Selected Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
     />
 
-    <!-- Split Pane: Table_Shipment (Left) + Form (Right) -->
     <div
       ref="containerRef"
       class="split-pane-row"
     >
-      <!-- LEFT PANE: Table_Shipment -->
       <div
         :style="leftPaneStyle"
         class="pane-wrapper"
       >
-        <Table_Shipment />
+        <Table_Shipment ref="shipmentTableRef" />
       </div>
 
-      <!-- RESIZABLE SPLITTER -->
       <ResizableSplitter
         :is-dragging="isDragging"
-        @start-resize="startResize"
-        @reset-split="resetSplit"
+        @start-resize="handleStartResize"
+        @reset-split="handleToggleSplit"
       />
 
-      <!-- RIGHT PANE: Shipment Form -->
       <div
         :style="rightPaneStyle"
         class="pane-wrapper pane-form"
@@ -200,7 +162,7 @@ function handleResetForm() {
           v-if="selectedShipment"
           v-model="formData"
           :title="`Edited Shipment: ${store.selectedShipment?.['ShipmentNo'] ?? 'None'}`"
-          :fields="shipments_scheme.fields"
+          :fields="Shipments_scheme.fields"
           :layout="tab_shipmentLayout"
           :disabled="false"
           :saving="isSaving"
@@ -210,7 +172,6 @@ function handleResetForm() {
           @revert="handleResetForm"
         />
 
-        <!-- Empty State -->
         <div v-else class="empty-state">
           <span>
             No shipment selected. Please select a shipment from the list.

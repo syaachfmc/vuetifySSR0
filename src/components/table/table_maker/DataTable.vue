@@ -38,7 +38,8 @@ const props = defineProps({
   },
   mainColumn: { type: String, default: '' },
   itemHeight: { type: [Number, Function], default: 36 },
-  height: { type: [Number, String], default: '100%' }
+  height: { type: [Number, String], default: '100%' },
+  frozenColumnWidth: { type: [Number, String], default: null }
 })
 
 const emit = defineEmits([
@@ -113,7 +114,7 @@ const normalizedQuery = computed(() => props.search?.trim().toLowerCase() ?? '')
 // COLUMN FILTER STATE (ALA GOOGLE SHEETS)
 // =====================================================
 
-const columnFilters = ref({}) // { [key]: { text: string, values: string[], includeBlanks: boolean } }
+const columnFilters = ref({})
 const openFilterKey = ref(null)
 const filterSearchText = ref('')
 const draftText = ref('')
@@ -201,14 +202,27 @@ function handleMenuToggle(key, isOpen) {
 }
 
 function selectAllDraftValues() {
-  const { options, blankCount } = activeFilterMeta.value
-  draftSelectedValues.value = options.map(o => o.value)
-  draftIncludeBlanks.value = blankCount > 0
+  const visibleValues = filteredChecklistOptions.value.map(opt => opt.value)
+  const selected = new Set(draftSelectedValues.value)
+  visibleValues.forEach(value => selected.add(value))
+  draftSelectedValues.value = [...selected]
+
+  if (activeFilterMeta.value.blankCount > 0) {
+    draftIncludeBlanks.value = true
+  }
 }
 
 function clearAllDraftValues() {
-  draftSelectedValues.value = []
-  draftIncludeBlanks.value = false
+  const visibleValues = new Set(
+    filteredChecklistOptions.value.map(opt => opt.value)
+  )
+  draftSelectedValues.value = draftSelectedValues.value.filter(
+    value => !visibleValues.has(value)
+  )
+
+  if (activeFilterMeta.value.blankCount > 0) {
+    draftIncludeBlanks.value = false
+  }
 }
 
 function applyColumnFilter(key) {
@@ -442,7 +456,9 @@ const tableHeaders = computed(() => {
         title: field.fieldTitle,
         key: field.fieldID,
         sortable: field.tableSortable ?? true,
-        ...(field.tableWidth ? { width: field.tableWidth } : {})
+        ...(field.TableDefaultWidth ?? field.tableWidth
+          ? { width: field.TableDefaultWidth ?? field.tableWidth }
+          : {})
       }))
   } else if (props.headers.length > 0) {
     headers = [...props.headers]
@@ -471,10 +487,18 @@ const tableHeaders = computed(() => {
   return headers.map(header => {
     const field = schemeMap.get(header.key)
     const customPx = widthsMap[header.key]
+    const isFrozen = props.mainColumn && header.key === props.mainColumn
+    const frozenOverride =
+      isFrozen && props.frozenColumnWidth != null
+        ? (typeof props.frozenColumnWidth === 'number'
+            ? `${props.frozenColumnWidth}px`
+            : props.frozenColumnWidth)
+        : null
+
     const width =
       customPx != null
         ? `${customPx}px`
-        : (field?.tableWidth ?? header.width)
+        : (frozenOverride ?? field?.TableDefaultWidth ?? field?.tableWidth ?? header.width)
 
     return {
       ...header,
@@ -518,16 +542,18 @@ function applyWidthToDom(table, index, widthPx, updateCells = true) {
   }
 }
 
-async function reapplyAllCustomWidths() {
-  await nextTick()
+function applySchemeDefaultWidths() {
   const rootEl = tableRef.value?.$el ?? tableRef.value
   const table = rootEl?.querySelector?.('table')
   if (!table) return
 
   tableHeaders.value.forEach((header, index) => {
     const customPx = columnWidths.value[header.key]
-    if (customPx != null) {
-      applyWidthToDom(table, index, customPx, true)
+    const parsedPx =
+      customPx != null ? customPx : parseWidthToPx(header.width)
+
+    if (parsedPx != null) {
+      applyWidthToDom(table, index, clampWidth(parsedPx), true)
     }
   })
 }
@@ -542,13 +568,12 @@ watch(
 )
 
 watch(
-  () => props.items,
-  () => {
-    if (Object.keys(columnWidths.value).length > 0) {
-      reapplyAllCustomWidths()
-    }
+  () => [props.scheme.fields, props.items, props.frozenColumnWidth],
+  async () => {
+    await nextTick()
+    applySchemeDefaultWidths()
   },
-  { flush: 'post' }
+  { immediate: true, flush: 'post' }
 )
 
 // =====================================================
@@ -860,10 +885,19 @@ function handleRowClick(event, payload) {
   emit('row-click', event, payload)
 }
 
+function getFrozenColumnWidthPx() {
+  if (!props.mainColumn) return null
+  const rootEl = tableRef.value?.$el ?? tableRef.value
+  const th = rootEl?.querySelector?.('thead th:first-child')
+  if (!th) return null
+  return Math.ceil(th.getBoundingClientRect().width)
+}
+
 defineExpose({
   scrollToIndex: (...args) => tableRef.value?.scrollToIndex?.(...args),
   clearAllColumnFilters,
   activeFilterCount,
+  getFrozenColumnWidthPx,
   $el: computed(() => tableRef.value?.$el ?? tableRef.value)
 })
 </script>
@@ -960,7 +994,6 @@ defineExpose({
                 </div>
 
                 <div class="pa-3 d-flex flex-column ga-2">
-                  <!-- Filter teks contains -->
                   <v-text-field
                     v-model="draftText"
                     density="compact"
@@ -970,7 +1003,6 @@ defineExpose({
                     clearable
                   />
 
-                  <!-- Search nilai unik -->
                   <v-text-field
                     v-model="filterSearchText"
                     density="compact"
@@ -979,9 +1011,9 @@ defineExpose({
                     prepend-inner-icon="mdi-magnify"
                     hide-details
                     clearable
+                    @click:clear="filterSearchText = ''"
                   />
 
-                  <!-- Quick select -->
                   <div class="d-flex align-center justify-space-between text-caption">
                     <div class="d-flex ga-2">
                       <a href="#" class="text-primary text-decoration-none" @click.prevent="selectAllDraftValues">
@@ -997,7 +1029,6 @@ defineExpose({
                     </span>
                   </div>
 
-                  <!-- Checklist nilai unik -->
                   <div class="dt-filter-list border rounded">
                     <label
                       v-if="activeFilterMeta.blankCount > 0"

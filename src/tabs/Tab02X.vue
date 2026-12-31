@@ -5,116 +5,84 @@ import { computed, watch, ref } from 'vue'
 import { useAppStore } from '../stores/appStore.js'
 import { activeProjectID } from '../config/projectConfig.js'
 import { updateData } from '../dataSource/dataFactory.js'
+
 import TabHeader from '../components/layout/TabHeader.vue'
 import FormContainer from '../components/form/FormContainer.vue'
-
 import Table_RSR from '../components/table/table_templates/Table_RSR/Table_RSR.vue'
+import Table_PL from '../components/table/table_templates/Table_PL/Table_PL.vue'
 import ResizableSplitter from '../components/layout/ResizableSplitter.vue'
+
 import { useResizable } from '../composables/useResizable.js'
+import { useSplitterToggle } from '../composables/useSplitterToggle.js'
 
 import {
-  shipments_scheme,
-  shipments_sheetConfig,
-  shipments_fetchData
-} from '../components/table/table_templates/Table_Shipment/Data_Shipment.js'
-
-import {
-  RSR_scheme,
   RSR_sheetConfig,
   RSR_fetchData,
   RSR_tableConfig
 } from '../components/table/table_templates/Table_RSR/Data_RSR.js'
 
 import {
+  PL_sheetConfig,
+  PL_fetchData,
+  PL_tableConfig
+} from '../components/table/table_templates/Table_PL/Data_PL.js'
+
+import { RSR_scheme, PL_scheme } from '../components/table/table_templates/table_schemes'
+
+import {
   getFormulatedFieldIds,
   stripFormulatedFields
 } from '../utils/schemeHelpers.js'
 
-// =====================================================
-// STORE
-// =====================================================
-
 const store = useAppStore()
-
-// RSR State
-const formData = ref({})
-const originalFormData = ref({})
-const isSaving = ref(false)
-
-// Shipment Summary State
-const isShipmentReadOnly = ref(true)
-const shipmentFormData = ref({})
-const originalShipmentFormData = ref({})
-const isSavingShipment = ref(false)
+const rsrTableRef = ref(null)
 
 // =====================================================
-// RESIZABLE (HORIZONTAL + VERTICAL RIGHT PANE)
+// 1. HORIZONTAL SPLIT: Table RSR | Splitter | Kolom Kanan (RSR + PL)
 // =====================================================
 
 const {
-  containerRef,
-  isDragging,
-  leftPaneStyle,
-  rightPaneStyle,
-  startResize,
-  resetSplit
-} = useResizable({
+  containerRef: hContainerRef,
+  isDragging: isHDragging,
+  leftPaneStyle: rsrTablePaneStyle,
+  rightPaneStyle: rightColumnPaneStyle,
+  handleStartResize: handleStartHResize,
+  handleToggleSplit: handleToggleHSplit
+} = useSplitterToggle({
+  tableRef: rsrTableRef,
+  itemsRef: computed(() => store.RSR),
   direction: 'horizontal',
+  initialPercent: 34,
+  minPercent: 12,
+  maxPercent: 65
+})
+
+// =====================================================
+// 2. VERTICAL SPLIT (KOLOM KANAN): Form RSR | Splitter | (Form PL + Table PL)
+// =====================================================
+
+const {
+  containerRef: vContainerRef,
+  isDragging: isVDragging,
+  leftPaneStyle: formRsrPaneStyle,
+  rightPaneStyle: plSectionPaneStyle,
+  startResize: handleStartVResize,
+  resetSplit: handleResetVSplit
+} = useResizable({
+  direction: 'vertical',
   initialPercent: 45,
-  minPercent: 20,
+  minPercent: 15,
   maxPercent: 75
 })
 
-const {
-  containerRef: rightPaneRef,
-  isDragging: isDraggingVertical,
-  leftPaneStyle: rsrPaneStyle,
-  rightPaneStyle: shipmentPaneStyle,
-  startResize: startVerticalResize,
-  resetSplit: resetVerticalSplit
-} = useResizable({
-  direction: 'vertical',
-  initialPercent: 50,
-  minPercent: 18,
-  maxPercent: 82
-})
-
 // =====================================================
-// DIRTY STATE
+// RSR FORM STATE
 // =====================================================
 
-const isFormDirty = computed(() => {
-  return (
-    JSON.stringify(formData.value) !==
-    JSON.stringify(originalFormData.value)
-  )
-})
+const rsrFormData = ref({})
+const rsrOriginalData = ref({})
+const isSavingRsr = ref(false)
 
-const isShipmentDirty = computed(() => {
-  return (
-    JSON.stringify(shipmentFormData.value) !==
-    JSON.stringify(originalShipmentFormData.value)
-  )
-})
-
-// =====================================================
-// FORMULATED FIELDS
-// =====================================================
-
-const formulatedFieldIds = computed(() =>
-  getFormulatedFieldIds(RSR_scheme.fields)
-)
-
-const shipmentFormulatedFieldIds = computed(() =>
-  getFormulatedFieldIds(shipments_scheme.fields)
-)
-
-// =====================================================
-// SELECTED SHIPMENT & RSR
-// =====================================================
-
-const selectedShipment = computed(() => store.selectedShipment)
-const selectedShipmentId = computed(() => store.selectedShipmentId)
 const selectedRSR = computed(() =>
   store.getSelectedRow(
     RSR_scheme.tableId,
@@ -123,73 +91,41 @@ const selectedRSR = computed(() =>
   )
 )
 
-watch(
-  selectedShipment,
-  (row) => {
-    if (row) {
-      shipmentFormData.value = { ...row }
-      originalShipmentFormData.value = { ...row }
-    } else {
-      shipmentFormData.value = {}
-      originalShipmentFormData.value = {}
-    }
-  },
-  { immediate: true }
+const rsrFormulatedIds = computed(() =>
+  getFormulatedFieldIds(RSR_scheme.fields)
 )
 
-watch(selectedShipmentId, () => {
-  isShipmentReadOnly.value = true
-})
+const isRsrDirty = computed(
+  () => JSON.stringify(rsrFormData.value) !== JSON.stringify(rsrOriginalData.value)
+)
 
 watch(
   selectedRSR,
   (row) => {
     if (row) {
-      formData.value = { ...row }
-      originalFormData.value = { ...row }
+      rsrFormData.value = { ...row }
+      rsrOriginalData.value = { ...row }
     } else {
-      formData.value = {}
-      originalFormData.value = {}
+      rsrFormData.value = {}
+      rsrOriginalData.value = {}
     }
   },
   { immediate: true }
 )
 
-// =====================================================
-// LAYOUT ARRAYS
-// =====================================================
-
-// ----------- Layout Array
 const tab_RSRLayout = [
-['RSRNo', '', 'RSRDate', '', 'Insured'],
-['RSRDescription', 'PhotosAtOrigin', 'RSRApprovedDate', '', ''],
-['PickupLocation', '', '', 'PhotosAtOrigin', '']
+  ['RSRNo', '', 'RSRDate', '', 'Insured'],
+  ['RSRDescription', 'PhotosAtOrigin', 'RSRApprovedDate', '', ''],
+  ['PickupLocation', '', '', 'PhotosAtOrigin', '']
 ]
 
+async function handleSaveRsrForm() {
+  const rowId = rsrFormData.value?.id
+  if (!rowId || isSavingRsr.value || !isRsrDirty.value) return
 
-const tab_shipmentLayout = [
-  ['ShipmentNo', '', 'MasterRef', 'CombinedShipmentCode'],
-  ['ShipmentDescription', '', 'SIDate', 'ShipmentType']
-]
-
-
-
-// =====================================================
-// HANDLER FUNCTIONS (RSR)
-// =====================================================
-
-async function handleSaveForm() {
-  const rowId = formData.value?.id
-
-  if (!rowId || isSaving.value || !isFormDirty.value) return
-
-  isSaving.value = true
-
+  isSavingRsr.value = true
   try {
-    const cleanPayload = stripFormulatedFields(
-      formData.value,
-      RSR_scheme.fields
-    )
+    const cleanPayload = stripFormulatedFields(rsrFormData.value, RSR_scheme.fields)
 
     await updateData({
       GsheetID: RSR_sheetConfig.GsheetID,
@@ -197,7 +133,7 @@ async function handleSaveForm() {
       ProjectID: activeProjectID.value,
       id: rowId,
       idColumn: 'id',
-      skipColumns: formulatedFieldIds.value,
+      skipColumns: rsrFormulatedIds.value,
       data: cleanPayload
     })
 
@@ -210,169 +146,191 @@ async function handleSaveForm() {
     await RSR_fetchData({
       ProjectID: activeProjectID.value,
       silent: false,
-      activityLabel: 'Sync formula setelah Apply Changes'
+      activityLabel: 'Sync formula RSR setelah Apply Changes'
     })
 
-    originalFormData.value = { ...formData.value }
+    rsrOriginalData.value = { ...rsrFormData.value }
   } catch (error) {
     console.error('Failed to update RSR:', error)
   } finally {
-    isSaving.value = false
+    isSavingRsr.value = false
   }
 }
 
-function handleResetForm() {
-  formData.value = { ...originalFormData.value }
+function handleResetRsrForm() {
+  rsrFormData.value = { ...rsrOriginalData.value }
 }
 
 // =====================================================
-// HANDLER FUNCTIONS (SHIPMENT SUMMARY)
+// PL FORM STATE
 // =====================================================
 
-async function handleSaveShipment() {
-  const rowId = shipmentFormData.value?.id
+const plFormData = ref({})
+const plOriginalData = ref({})
+const isSavingPl = ref(false)
 
-  if (!rowId || isSavingShipment.value || !isShipmentDirty.value) return
+const selectedPL = computed(() =>
+  store.getSelectedRow(
+    PL_scheme.tableId,
+    store.PL,
+    PL_tableConfig.itemValue
+  )
+)
 
-  isSavingShipment.value = true
+const plFormulatedIds = computed(() =>
+  getFormulatedFieldIds(PL_scheme.fields)
+)
 
+const isPlDirty = computed(
+  () => JSON.stringify(plFormData.value) !== JSON.stringify(plOriginalData.value)
+)
+
+watch(
+  selectedPL,
+  (row) => {
+    if (row) {
+      plFormData.value = { ...row }
+      plOriginalData.value = { ...row }
+    } else {
+      plFormData.value = {}
+      plOriginalData.value = {}
+    }
+  },
+  { immediate: true }
+)
+
+const tab_PLLayout = [
+  ['PackingListNo', '', 'PackingListDate', ''],
+  ['PackingListMaterialDescription', '', 'PackageUnit', ''],
+  ['PackingListQty', 'ShippedQty', 'GrossWeight(KGS)', 'Volume(CBM)'],
+  ['CommercialInvoiceNo', 'HSCode', 'CommercialInvoiceCurrency', 'CommercialInvoiceValue'],
+  ['PhotosatOrigin', '', '', '']
+]
+
+async function handleSavePlForm() {
+  const rowId = plFormData.value?.id
+  if (!rowId || isSavingPl.value || !isPlDirty.value) return
+
+  isSavingPl.value = true
   try {
-    const cleanPayload = stripFormulatedFields(
-      shipmentFormData.value,
-      shipments_scheme.fields
-    )
+    const cleanPayload = stripFormulatedFields(plFormData.value, PL_scheme.fields)
 
     await updateData({
-      GsheetID: shipments_sheetConfig.GsheetID,
-      sheetName: shipments_sheetConfig.sheetName,
+      GsheetID: PL_sheetConfig.GsheetID,
+      sheetName: PL_sheetConfig.sheetName,
       ProjectID: activeProjectID.value,
       id: rowId,
       idColumn: 'id',
-      skipColumns: shipmentFormulatedFieldIds.value,
+      skipColumns: plFormulatedIds.value,
       data: cleanPayload
     })
 
-    store.updateShipment({
-      ...(store.selectedShipment || {}),
+    store.updatePLRecord({
+      ...(selectedPL.value || {}),
       ...cleanPayload,
       id: rowId
     })
 
-    await shipments_fetchData({
+    await PL_fetchData({
       ProjectID: activeProjectID.value,
       silent: false,
-      activityLabel: 'Sync formula setelah Apply Changes Shipment'
+      activityLabel: 'Sync formula PL setelah Apply Changes'
     })
 
-    originalShipmentFormData.value = { ...shipmentFormData.value }
+    plOriginalData.value = { ...plFormData.value }
   } catch (error) {
-    console.error('Failed to update shipment:', error)
+    console.error('Failed to update PL:', error)
   } finally {
-    isSavingShipment.value = false
+    isSavingPl.value = false
   }
 }
 
-function handleResetShipment() {
-  shipmentFormData.value = { ...originalShipmentFormData.value }
+function handleResetPlForm() {
+  plFormData.value = { ...plOriginalData.value }
 }
 </script>
 
 <template>
-  <div class="tab-rsr">
+  <div class="tab-rsr-pl">
     <TabHeader
-      title="RSR Management"
+      title="RSR & Packing List Management"
       icon="mdi-file-document-multiple-outline"
-      :badge-text="`Selected RSR: ${selectedRSR?.['RSRNo'] ?? 'None'}`"
+      :badge-text="`RSR: ${selectedRSR?.['RSRNo'] ?? 'None'} | PL: ${selectedPL?.['PackingListNo'] ?? 'None'}`"
     />
 
-    <div ref="containerRef" class="split-tables-row">
-      <!-- LEFT: RSR TABLE -->
-      <div :style="leftPaneStyle" class="pane-wrapper">
-        <Table_RSR />
+    <!-- Baris utama: Table RSR | Splitter | (Form RSR / Splitter / Form PL + Table PL) -->
+    <div ref="hContainerRef" class="split-horizontal-row">
+      <!-- Kolom 2 (di gambar): Table RSR -->
+      <div :style="rsrTablePaneStyle" class="pane-wrapper">
+        <Table_RSR ref="rsrTableRef" />
       </div>
 
-      <!-- HORIZONTAL SPLITTER -->
+      <!-- Splitter horizontal -->
       <ResizableSplitter
-        :is-dragging="isDragging"
-        @start-resize="startResize"
-        @reset-split="resetSplit"
+        orientation="horizontal"
+        :is-dragging="isHDragging"
+        @start-resize="handleStartHResize"
+        @reset-split="handleToggleHSplit"
       />
 
-      <!-- RIGHT: RSR FORM + VERTICAL SPLITTER + SHIPMENT SUMMARY -->
-      <div
-        ref="rightPaneRef"
-        :style="rightPaneStyle"
-        class="pane-wrapper right-pane-scroll"
-      >
-        <!-- TOP: RSR EDIT FORM -->
-        <div
-          :style="selectedShipment ? rsrPaneStyle : undefined"
-          class="rsr-form-section"
-        >
-          <FormContainer
-            v-if="selectedRSR"
-            :key="`${selectedShipmentId ?? 'none'}-${selectedRSR.id}`"
-            v-model="formData"
-            :title="`Edited RSR: ${selectedRSR?.['RSRNo'] ?? 'None'}`"
-            :fields="RSR_scheme.fields"
-            :layout="tab_RSRLayout"
-            :disabled="false"
-            :saving="isSaving"
-            :show-header="isFormDirty"
-            :show-actions="isFormDirty"
-            @save="handleSaveForm"
-            @revert="handleResetForm"
-          />
-
-          <div v-else class="empty-state">
-            No RSR selected. Please select an RSR from the list or add one.
-          </div>
-        </div>
-
-        <!-- VERTICAL SPLITTER -->
-        <ResizableSplitter
-          v-if="selectedShipment"
-          orientation="vertical"
-          :is-dragging="isDraggingVertical"
-          @start-resize="startVerticalResize"
-          @reset-split="resetVerticalSplit"
-        />
-
-        <!-- BOTTOM: SHIPMENT SUMMARY (TOGGLEABLE READ-ONLY / EDIT) -->
-        <div
-          v-if="selectedShipment"
-          :style="shipmentPaneStyle"
-          class="shipment-summary-section"
-        >
-          <div class="summary-toolbar">
-            <span class="summary-label">
-              Shipment Summary Mode:
-              <strong>{{ isShipmentReadOnly ? 'Read-Only' : 'Editable' }}</strong>
-            </span>
-
-            <v-switch
-              v-model="isShipmentReadOnly"
-              :label="isShipmentReadOnly ? 'Locked' : 'Unlocked'"
-              color="primary"
-              density="compact"
-              hide-details
-              inset
+      <!-- Kolom 3 (di gambar): Vertikal Form RSR + Splitter + Form PL + Table PL -->
+      <div :style="rightColumnPaneStyle" class="pane-wrapper">
+        <div ref="vContainerRef" class="right-vertical-stack">
+          <!-- Form RSR -->
+          <div :style="formRsrPaneStyle" class="vertical-pane">
+            <FormContainer
+              v-if="selectedRSR"
+              :key="`rsr-${selectedRSR.id}`"
+              v-model="rsrFormData"
+              :title="`Edited RSR: ${selectedRSR?.['RSRNo'] ?? 'None'}`"
+              :fields="RSR_scheme.fields"
+              :layout="tab_RSRLayout"
+              :disabled="false"
+              :saving="isSavingRsr"
+              :show-header="isRsrDirty"
+              :show-actions="isRsrDirty"
+              @save="handleSaveRsrForm"
+              @revert="handleResetRsrForm"
             />
+            <div v-else class="empty-state">
+              Pilih RSR terlebih dahulu untuk mengedit Form RSR.
+            </div>
           </div>
 
-          <FormContainer
-            :key="`shp-${selectedShipmentId}`"
-            v-model="shipmentFormData"
-            :title="`Shipment Reference: ${selectedShipment?.['ShipmentNo'] ?? 'None'}`"
-            :fields="shipments_scheme.fields"
-            :layout="tab_shipmentLayout"
-            :disabled="isShipmentReadOnly"
-            :saving="isSavingShipment"
-            :show-header="true"
-            :show-actions="!isShipmentReadOnly && isShipmentDirty"
-            @save="handleSaveShipment"
-            @revert="handleResetShipment"
+          <!-- Splitter vertikal -->
+          <ResizableSplitter
+            orientation="vertical"
+            :is-dragging="isVDragging"
+            @start-resize="handleStartVResize"
+            @reset-split="handleResetVSplit"
           />
+
+          <!-- Bagian bawah: Form PL di atas, Table PL di bawah -->
+          <div :style="plSectionPaneStyle" class="vertical-pane pl-section">
+            <div class="pl-form-box">
+              <FormContainer
+                v-if="selectedPL"
+                :key="`pl-${selectedPL.id}`"
+                v-model="plFormData"
+                :title="`Edited PL: ${selectedPL?.['PackingListNo'] ?? 'None'}`"
+                :fields="PL_scheme.fields"
+                :layout="tab_PLLayout"
+                :disabled="false"
+                :saving="isSavingPl"
+                :show-header="isPlDirty"
+                :show-actions="isPlDirty"
+                @save="handleSavePlForm"
+                @revert="handleResetPlForm"
+              />
+              <div v-else class="empty-state compact-empty">
+                Pilih Packing List untuk mengedit Form PL.
+              </div>
+            </div>
+
+            <div class="pl-table-box">
+              <Table_PL />
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -380,7 +338,7 @@ function handleResetShipment() {
 </template>
 
 <style scoped>
-.tab-rsr {
+.tab-rsr-pl {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -391,7 +349,7 @@ function handleResetShipment() {
   overflow: hidden;
 }
 
-.split-tables-row {
+.split-horizontal-row {
   display: flex;
   flex: 1 1 auto;
   flex-direction: row;
@@ -408,68 +366,76 @@ function handleResetShipment() {
   overflow: hidden;
 }
 
-.right-pane-scroll {
-  overflow: hidden;
-}
-
-.rsr-form-section {
+.right-vertical-stack {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
   min-height: 0;
-  overflow: auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
-.shipment-summary-section {
+.vertical-pane {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pl-section {
+  gap: 8px;
+}
+
+.pl-form-box {
+  flex: 0 0 auto;
+  max-height: 45%;
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
 }
 
-.summary-toolbar {
+.pl-table-box {
+  flex: 1 1 auto;
+  min-height: 160px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-  flex-shrink: 0;
-}
-
-.summary-label {
-  font-size: 0.85rem;
-  color: #555;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .empty-state {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 150px;
+  flex: 1 1 auto;
+  min-height: 100px;
   height: 100%;
-  color: #888;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  color: #64748b;
+  font-size: 0.875rem;
+  padding: 12px;
+  text-align: center;
+}
+
+.compact-empty {
+  min-height: 76px;
 }
 
 @media (max-width: 768px) {
-  .split-tables-row {
+  .split-horizontal-row {
     flex-direction: column;
     gap: 10px;
+    overflow: auto;
   }
 
   .pane-wrapper {
     width: 100% !important;
     flex: 1 1 auto !important;
-  }
-
-  .right-pane-scroll {
-    overflow: auto;
-  }
-
-  .rsr-form-section,
-  .shipment-summary-section {
-    flex: none !important;
-    height: auto !important;
-    overflow: visible;
   }
 }
 </style>
